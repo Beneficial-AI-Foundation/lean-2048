@@ -28,17 +28,65 @@ proc px {length} { return [expr {$length * $::scale / 100.0}] }
 # A font of a size and weight, made once.
 proc font_for {size weight} {
     set pixels [expr {max(1, round([px $size]))}]
-    set name "f$pixels$weight"
+    set name "font_$pixels$weight"
     if {$name ni [font names]} {
         font create $name -family $::family -size -$pixels -weight $weight
     }
     return $name
 }
 
-proc clear {} { .c delete all }
+proc clear {} {
+    .c delete all
+    # Colours change while a message fades in: do not keep the corners of all of them.
+    if {$::corners > 400} {
+        foreach old [image names] { if {[string match corner_* $old]} { image delete $old } }
+        set ::corners 0
+    }
+}
+set corners 0
+
+# A quarter of a disc as a small picture with smooth edges. `right` and `lower` say which quarter.
+proc corner_picture {r color right lower} {
+    set name "corner_$r$color$right$lower"
+    if {$name in [image names]} { return $name }
+    incr ::corners
+    set rows {}
+    for {set j 0} {$j < $r} {incr j} {
+        set row {}
+        for {set i 0} {$i < $r} {incr i} {
+            set dx [expr {$right ? $i + 0.5 : $r - $i - 0.5}]
+            set dy [expr {$lower ? $j + 0.5 : $r - $j - 0.5}]
+            set cover [expr {min(1.0, max(0.0, $r - hypot($dx, $dy) + 0.5))}]
+            lappend row $color[format %02x [expr {round(255 * $cover)}]]
+        }
+        lappend rows $row
+    }
+    image create photo $name -width $r -height $r
+    $name put $rows
+    return $name
+}
+
+# A box on systems whose canvas does not smooth edges (Linux, Windows).
+proc pixel_box {layer x y w h radius color} {
+    set x1 [expr {round([px $x])}]; set y1 [expr {round([px $y])}]
+    set x2 [expr {round([px [expr {$x + $w}]])}]; set y2 [expr {round([px [expr {$y + $h}]])}]
+    set r [expr {min(round([px $radius]), ($x2 - $x1) / 2, ($y2 - $y1) / 2)}]
+    if {$r < 1} {
+        .c create rectangle $x1 $y1 $x2 $y2 -fill $color -width 0 -tags $layer
+        return
+    }
+    .c create rectangle [expr {$x1 + $r}] $y1 [expr {$x2 - $r}] $y2 -fill $color -width 0 -tags $layer
+    .c create rectangle $x1 [expr {$y1 + $r}] $x2 [expr {$y2 - $r}] -fill $color -width 0 -tags $layer
+    foreach {cx right} [list $x1 0 [expr {$x2 - $r}] 1] {
+        foreach {cy lower} [list $y1 0 [expr {$y2 - $r}] 1] {
+            .c create image $cx $cy -anchor nw -image [corner_picture $r $color $right $lower] -tags $layer
+        }
+    }
+}
 
 # A box with round corners.
 proc box {layer x y w h radius color} {
+    if {$::system ne "aqua"} { return [pixel_box $layer $x $y $w $h $radius $color] }
     set x1 [px $x]; set y1 [px $y]
     set x2 [px [expr {$x + $w}]]; set y2 [px [expr {$y + $h}]]
     set r [px $radius]
@@ -89,7 +137,7 @@ proc shade {d} {
 
 # The golden glow around a tile, as a picture with transparency. Made once for each level.
 proc glow_picture {level} {
-    set name "glow$level"
+    set name "glow_$level"
     if {$name in [image names]} { return $name }
     set strength [lindex {0 0.2381 0.31746 0.39683 0.47619 0.55556} $level]
     set half [expr {int(54 * $::scale) + int(44 * $::scale)}]
@@ -117,26 +165,26 @@ proc glow {layer x y level} {
 # A see-through sheet with round corners.
 proc veil {layer x y w h radius color percent} {
     set w [expr {round([px $w])}]; set h [expr {round([px $h])}]; set r [expr {round([px $radius])}]
-    if {"veil" ni [image names]} { image create photo veil -width $w -height $h }
-    if {![info exists ::veil_now] || $::veil_now ne "$color $percent"} {
-        set ::veil_now "$color $percent"
+    if {"sheet" ni [image names]} { image create photo sheet -width $w -height $h }
+    if {![info exists ::sheet_now] || $::sheet_now ne "$color $percent"} {
+        set ::sheet_now "$color $percent"
         set full [format %02x [expr {round(2.55 * $percent)}]]
-        veil put $color$full -to 0 0 $w $h
+        sheet put $color$full -to 0 0 $w $h
         for {set row 0} {$row < $r} {incr row} {
             set inset [expr {$r - sqrt($r * $r - ($r - $row - 0.5) ** 2)}]
             set n [expr {int($inset)}]
             set part $color[format %02x [expr {round(2.55 * $percent * (1 - $inset + $n))}]]
             foreach line [list $row [expr {$h - 1 - $row}]] {
                 if {$n > 0} {
-                    veil put ${color}00 -to 0 $line $n [expr {$line + 1}]
-                    veil put ${color}00 -to [expr {$w - $n}] $line $w [expr {$line + 1}]
+                    sheet put ${color}00 -to 0 $line $n [expr {$line + 1}]
+                    sheet put ${color}00 -to [expr {$w - $n}] $line $w [expr {$line + 1}]
                 }
-                veil put $part -to $n $line [expr {$n + 1}] [expr {$line + 1}]
-                veil put $part -to [expr {$w - $n - 1}] $line [expr {$w - $n}] [expr {$line + 1}]
+                sheet put $part -to $n $line [expr {$n + 1}] [expr {$line + 1}]
+                sheet put $part -to [expr {$w - $n - 1}] $line [expr {$w - $n}] [expr {$line + 1}]
             }
         }
     }
-    .c create image [px $x] [px $y] -anchor nw -image veil -tags $layer
+    .c create image [px $x] [px $y] -anchor nw -image sheet -tags $layer
 }
 
 # Something still moves: ask for the next picture soon.
