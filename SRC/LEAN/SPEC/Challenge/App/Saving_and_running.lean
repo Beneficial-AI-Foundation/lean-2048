@@ -13,6 +13,6 @@ the game in the app is always one that comes from opening that file or beginning
 making allowed steps. -/
 theorem app_always_plays_by_the_rules (saved : String) (r : Rolls) (now : Nat)
     (reports : List (Input × Nat × Rolls)) :
-    Reachable (App.run { game := sorry
+    Reachable (App.run { game := start saved r, since := now } reports).game := sorry
 
 end Lean2048

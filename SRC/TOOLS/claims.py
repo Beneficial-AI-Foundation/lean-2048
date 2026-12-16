@@ -45,10 +45,15 @@ IMPORTS = {"CODE.Game": "Challenge.Definitions.Game", "CODE.Draw": "Challenge.De
 
 def statement(source, name):
     """The docstring and statement of a theorem, without its proof."""
-    found = re.search(r"/-- (?:(?!-/).)*? -/\ntheorem " + name + r"\b.*?:=", source, re.S)
+    found = re.search(r"/-- (?:(?!-/).)*? -/\ntheorem " + name + r"\b", source, re.S)
     if not found:
         sys.exit(f"claim not found: {name}")
-    return found.group(0) + " sorry\n"
+    depth = 0  # the proof begins at the first `:=` outside all brackets
+    for at in range(found.end(), len(source)):
+        depth += (source[at] in "([{⟨") - (source[at] in ")]}⟩")
+        if depth == 0 and source.startswith(":=", at):
+            return source[found.start():at] + ":= sorry\n"
+    sys.exit(f"no proof found: {name}")
 
 
 def files():
