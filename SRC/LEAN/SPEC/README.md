@@ -12,7 +12,7 @@ every function, so it would say nothing about this game.
 
 ## Do the claims notice mistakes?
 
-66 wrong versions of the game were made, and all claims were worked out on some 350 positions, about 1,100 moves and
+67 wrong versions of the game were made, and all claims were worked out on some 350 positions, about 1,100 moves and
 18 moments of the animation. With the right game all of them held. With each wrong version at least one claim was
 false. (`app_always_plays_by_the_rules` speaks about all sequences of reports at once and was not tried in this way.)
 
@@ -51,7 +51,7 @@ false. (`app_always_plays_by_the_rules` speaks about all sequences of reports at
 | the window stops asking for pictures too early | `picture_comes_to_rest` |
 | **Keys and buttons** | |
 | W moves down; H moves right | `keys_do_what_they_should` |
-| every key counts as pressed with Shift; Num Lock on Windows blocks the keys; Option on a Mac is not noticed | `held_keys_are_recognised` |
+| every key counts as pressed with Shift; Num Lock on Windows blocks the keys; Option on a Mac is not noticed; a Mac's arrow keys are blocked | `held_keys_are_recognised` |
 | time, another key or a key with Shift plays or begins a new game | `everything_else_does_nothing` |
 | no "New Game"; no "Keep going"; no buttons under the messages | `buttons_are_there_when_needed` |
 | the button "Keep going" begins a new game | `buttons_do_what_they_say` |

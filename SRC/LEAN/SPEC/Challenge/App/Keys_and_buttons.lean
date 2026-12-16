@@ -18,10 +18,10 @@ theorem keys_do_what_they_should (a : App) (now : Nat) (r : Rolls) {system : Des
     (∀ key ∈ ["r", "R"], (a.handle (.key key system state) now r).game = step a.game .newGame r) := sorry
 
 /-- Which keys count as held down, in Tk's numbers. On a Mac: Shift 1, Control 4, Command 8 and Option 16, but
-not Caps Lock 2. On Windows: Shift 1, Control 4 and Alt 131072, but not Caps Lock 2 and Num Lock 8. On Linux:
+not Caps Lock 2, and not 96, which a Mac adds for every arrow key. On Windows: Shift 1, Control 4 and Alt 131072, but not Caps Lock 2 and Num Lock 8. On Linux:
 Shift 1, Control 4, Alt 8 and the Windows key 64, but not Caps Lock 2 and Num Lock 16. -/
 theorem held_keys_are_recognised :
-    (∀ locks ∈ [0, 2], held .mac locks = false ∧
+    (∀ locks ∈ [0, 2, 96, 2 + 96], held .mac locks = false ∧
       ∀ key ∈ [1, 4, 8, 16], held .mac (locks + key) = true) ∧
     (∀ locks ∈ [0, 2, 8, 2 + 8], held .windows locks = false ∧
       ∀ key ∈ [1, 4, 131072], held .windows (locks + key) = true) ∧
