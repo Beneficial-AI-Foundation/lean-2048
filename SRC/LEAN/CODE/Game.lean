@@ -278,17 +278,38 @@ def openNumbers : List Nat → Option State
     else none
   | _ => none
 
-/-- The best score in a saved game, also when the rest of it cannot be used. -/
-def savedBest : Option (List Nat) → Nat
-  | some (2048 :: 1 :: best :: _) => best
-  | _ => 0
+/-- Text without the spaces and line ends behind it, which an editor may have added. -/
+def trimEnd (text : List Char) : List Char := (text.reverse.dropWhile Char.isWhitespace).reverse
 
-/-- Start the app from the text of the saved game, whatever it contains: continue the saved game,
-or begin a new one if the text is not a saved game. -/
+/-- The game in a saved text, if the text is one. -/
+def savedGame (saved : String) : Option State :=
+  (readNumbers (trimEnd saved.toList)).bind openNumbers
+
+/-- The best score in a saved text. If the text is not a game that can be opened, but begins with
+2048, a format number and a best score, that best score still counts. -/
+def savedBest (saved : String) : Nat :=
+  match savedGame saved with
+  | some s => s.best
+  | none =>
+    match words saved.toList with
+    | name :: _ :: best :: _ =>
+      if readNumber name = some 2048 then (readNumber (trimEnd best)).getD 0 else 0
+    | _ => 0
+
+/-- Start the app from the text of the saved game, whatever it contains: continue the saved game, or
+begin a new one if it was lost (as the original does) or if the text is not a saved game. -/
 def start (saved : String) (r : Rolls) : State :=
-  let numbers := readNumbers saved.toList
-  match numbers.bind openNumbers with
-  | some s => s
-  | none => newGame (savedBest numbers) r
+  match savedGame saved with
+  | some s => if s.over then newGame s.best r else s
+  | none => newGame (savedBest saved) r
+
+/-- The text that replaces the old text in the file: the game, with the higher one of the two best
+scores. (A second window of the app may have saved a higher one in the meantime.) -/
+def saveOver (old : String) (s : State) : String :=
+  save { s with best := max s.best (savedBest old) }
+
+/-- The old text is neither empty nor a game: keep the file instead of replacing it. -/
+def worthKeeping (old : String) : Bool :=
+  !(trimEnd old.toList).isEmpty && (savedGame old).isNone
 
 end Lean2048

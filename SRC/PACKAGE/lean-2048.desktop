@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Lean 2048
+GenericName=Number puzzle
+Comment=Join the numbers and get to the 2048 tile
+Exec=lean-2048
+TryExec=lean-2048
+Icon=lean-2048
+Terminal=false
+Categories=Game;LogicGame;
+Keywords=2048;puzzle;numbers;tiles;
+StartupNotify=false

@@ -2,9 +2,12 @@ import Challenge.Rules.Board
 import Challenge.Rules.Moves
 import Challenge.Rules.New_tiles
 import Challenge.Rules.Score
+import Challenge.Rules.Game_over_and_won
 import Challenge.Rules.Keep_going
 import Challenge.Screen.Winning_and_losing
 import Challenge.Screen.Tiles_and_scores
 import Challenge.Screen.Animation
+import Challenge.Screen.Time
 import Challenge.App.Keys_and_buttons
-import Challenge.App.Saving_and_running
+import Challenge.App.Saving
+import Challenge.App.Running

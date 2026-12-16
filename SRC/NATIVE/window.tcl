@@ -37,6 +37,8 @@ proc font_for {size weight} {
 
 proc clear {} {
     .c delete all
+    after cancel show_cursor
+    after idle show_cursor
     # Colours change while a message fades in: do not keep the corners of all of them.
     if {$::corners > 400} {
         foreach old [image names] { if {[string match corner_* $old]} { image delete $old } }
@@ -209,9 +211,18 @@ Font: Clear Sans, © 2012 Intel Corporation, Apache License 2.0."
 
 bind . <KeyPress> {report "key %K %s"}
 bind .c <ButtonRelease-1> {click %x %y}
+# A hand over a button. Looked at again after each drawing, because buttons come and go.
 set hand [expr {$system eq "aqua" ? "pointinghand" : "hand2"}]
-.c bind button <Enter> {.c configure -cursor $hand}
-.c bind button <Leave> {.c configure -cursor {}}
+proc show_cursor {} {
+    set x [expr {[winfo pointerx .c] - [winfo rootx .c]}]
+    set y [expr {[winfo pointery .c] - [winfo rooty .c]}]
+    set cursor {}
+    foreach item [.c find overlapping $x $y $x $y] {
+        if {"button" in [.c gettags $item]} { set cursor $::hand }
+    }
+    if {[.c cget -cursor] ne $cursor} { .c configure -cursor $cursor }
+}
+bind .c <Motion> show_cursor
 wm protocol . WM_DELETE_WINDOW exit
 proc bgerror {message} { puts stderr "Lean 2048: $message\n$::errorInfo" }
 

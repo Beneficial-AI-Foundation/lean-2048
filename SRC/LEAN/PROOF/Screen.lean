@@ -172,9 +172,7 @@ theorem tiles_texts {L : Layer} (h : L ≠ .tile) (s : State) (t : Nat) : textsO
 
 /-! ### Scores and messages -/
 
-/-- At every moment the picture shows the current score as the score and the current best score as
-the best score. -/
-theorem scores_are_shown (s : State) (t : Nat) :
+theorem scores_shown (s : State) (t : Nat) :
     textsOf .score (draw s t) = [toString s.score] ∧ textsOf .best (draw s t) = [toString s.best] := by
   have m : ∀ L, L ≠ .message → L ≠ .button → textsOf L (messageShapes s t) = [] := fun L h1 h2 =>
     textsOf_none fun q hq => by
@@ -189,6 +187,18 @@ theorem scores_are_shown (s : State) (t : Nat) :
     rw [textsOf_draw, m _ (by decide) (by decide), g _ (by decide), p _ (by decide) (by decide) (by decide),
       tiles_texts (by decide)] <;>
     simp [scoreBox, textsOf, wholeText]
+
+/-- At every moment the picture shows the score and the best score, each once, and each straight below its
+own label: the score below "SCORE", the best score below "BEST". -/
+theorem scores_are_shown (s : State) (t : Nat) :
+    textsOf .score (draw s t) = [toString s.score] ∧ textsOf .best (draw s t) = [toString s.best] ∧
+    (∃ x, .text .page x 3250 1300 .middle labelColor [(true, "SCORE")] ∈ draw s t ∧
+      .text .score x 5450 2500 .middle white [(true, toString s.score)] ∈ draw s t) ∧
+    (∃ x, .text .page x 3250 1300 .middle labelColor [(true, "BEST")] ∈ draw s t ∧
+      .text .best x 5450 2500 .middle white [(true, toString s.best)] ∈ draw s t) := by
+  refine ⟨(scores_shown s t).1, (scores_shown s t).2,
+    ⟨scoreRight s - (scoreWidth s.score + 5000) / 2, ?_, ?_⟩,
+    ⟨left + 50000 - (scoreWidth s.best + 5000) / 2, ?_, ?_⟩⟩ <;> simp [draw, scoreBox]
 
 theorem messages_shown (s : State) {t : Nat} (ht : messageStart < t) :
     textsOf .message (draw s t) =
@@ -230,24 +240,110 @@ theorem win_is_shown_exactly_when_2048_is_first_made {s : State} (h : Reachable 
   · simp [h1, State.won]
   · by_cases h2 : s'.won = true <;> simp [h1, h2]
 
-/-- For 0.6 seconds after a move that merged tiles, the picture has a plus sign and the points of
-this move: the sum of the tiles it made by merging. After a move without merging it has no such
-number. -/
-theorem points_float_up {s : State} (h : Reachable s) (d : Dir) (r : Rolls) (hp : Playing s)
-    (hm : CanMove s.board d) {t : Nat} (ht : t < 600) :
-    textsOf .gain (draw (step s (.move d) r) t) =
-      if (mergedOnBoard d s.board).sum = 0 then []
-      else ["+" ++ toString (mergedOnBoard d s.board).sum] := by
-  have m : ∀ s, textsOf .gain (messageShapes s t) = [] := fun s => textsOf_none fun q hq => by
+theorem messages_before (s : State) {t : Nat} (ht : t ≤ messageStart) :
+    textsOf .message (draw s t) = [] := by
+  have g : textsOf .message (gainShapes s t) = [] :=
+    textsOf_none fun q hq => by rw [gainShapes_layer s t q hq]; decide
+  have p : textsOf .message pageShapes = [] :=
+    textsOf_none fun q hq => by rcases pageShapes_layer q hq with h | h | h <;> rw [h] <;> decide
+  rw [textsOf_draw, g, p, tiles_texts (by decide)]
+  simp [messageShapes, ht, scoreBox, textsOf]
+
+/-- The messages are true at every moment, also while they fade in: if the picture has the text "Game
+over!", no direction would change the board; if it has the text "You win!", there is a tile of 2048 or
+more and "Keep going" was not chosen in this game. It never has both. -/
+theorem messages_are_always_true {s : State} (h : Reachable s) (t : Nat) :
+    ("Game over!" ∈ textsOf .message (draw s t) → ∀ d, ¬ CanMove s.board d) ∧
+    ("You win!" ∈ textsOf .message (draw s t) →
+      (∃ cell, OnBoard cell ∧ 2048 ≤ cellAt s.board cell) ∧ s.keep = false) ∧
+    ¬ ("Game over!" ∈ textsOf .message (draw s t) ∧ "You win!" ∈ textsOf .message (draw s t)) := by
+  by_cases ht : t ≤ messageStart
+  · rw [messages_before s ht]; simp
+  · rw [messages_shown s (by omega)]
+    by_cases h1 : s.over = true
+    · simp only [h1, ite_true]
+      exact ⟨fun _ => (over_iff h.good).mp h1, by simp, by simp⟩
+    · by_cases h2 : s.won = true
+      · have := (won_iff h.good).mp h2
+        simp only [h1, h2, ite_true]
+        exact ⟨by simp, fun _ => ⟨this.1, this.2.1⟩, by simp⟩
+      · simp [h1, h2]
+
+/-- For every position, also one that was just opened from the disk: from two seconds after the last
+action on, the picture has the text "You win!" exactly when there is a tile of 2048 or more, "Keep going"
+was not chosen in this game, and a move is still possible. -/
+theorem win_is_shown_in_every_position {s : State} (h : Reachable s) {t : Nat} (ht : finished ≤ t) :
+    "You win!" ∈ textsOf .message (draw s t) ↔
+      (∃ cell, OnBoard cell ∧ 2048 ≤ cellAt s.board cell) ∧ s.keep = false ∧
+      ∃ d, CanMove s.board d := by
+  rw [messages_shown s (by unfold finished at ht; unfold messageStart; omega), ← won_iff h.good]
+  by_cases h1 : s.over = true
+  · simp [h1, State.won]
+  · by_cases h2 : s.won = true <;> simp [h1, h2]
+
+theorem gain_shown (s : State) (t : Nat) : textsOf .gain (draw s t) =
+    if s.effects.points = 0 ∨ 600 ≤ t then [] else ["+" ++ toString s.effects.points] := by
+  have m : textsOf .gain (messageShapes s t) = [] := textsOf_none fun q hq => by
       rcases messageShapes_layer s t q hq with h | h <;> rw [h] <;> decide
   have p : textsOf .gain pageShapes = [] :=
     textsOf_none fun q hq => by rcases pageShapes_layer q hq with h | h | h <;> rw [h] <;> decide
   rw [textsOf_draw, m, p, tiles_texts (by decide)]
+  simp only [gainShapes]
+  split <;> simp [scoreBox, textsOf, wholeText]
+
+/-- For 0.6 seconds after a move that merged tiles, and no longer, the picture has a plus sign and the
+points of this move: the sum of the tiles it made by merging. After a move without merging it has no such
+number. -/
+theorem points_float_up {s : State} (h : Reachable s) (d : Dir) (r : Rolls) (hp : Playing s)
+    (hm : CanMove s.board d) (t : Nat) :
+    textsOf .gain (draw (step s (.move d) r) t) =
+      if (mergedOnBoard d s.board).sum = 0 ∨ 600 ≤ t then []
+      else ["+" ++ toString (mergedOnBoard d s.board).sum] := by
   have e : (step s (.move d) r).effects.points = (mergedOnBoard d s.board).sum := by
     simp only [step, move_eq h.good hp hm, gained_eq h.good.four]
-  have hn : ¬ 600 ≤ t := by omega
-  simp only [gainShapes, e, hn, or_false]
-  split <;> simp [scoreBox, textsOf, wholeText]
+  rw [gain_shown, e]
+
+/-- No points float up when a new game begins or when the app is opened. -/
+theorem no_points_without_a_move (s : State) (saved : String) (r : Rolls) (t : Nat) :
+    textsOf .gain (draw (step s .newGame r) t) = [] ∧ textsOf .gain (draw (start saved r) t) = [] := by
+  refine ⟨by rw [gain_shown]; simp [step, newGame], ?_⟩
+  have e : (start saved r).effects.points = 0 := by
+    unfold start
+    split
+    · rename_i s' h
+      obtain ⟨ns, _, hs⟩ := Option.bind_eq_some_iff.mp h
+      split
+      · rfl
+      · unfold openNumbers at hs
+        split at hs
+        · simp only at hs
+          split at hs
+          · rw [← Option.some.inj hs]
+          · simp at hs
+        · simp at hs
+    · rfl
+  rw [gain_shown, e]; simp
+
+/-! ### When the picture comes to rest -/
+
+theorem picture_is_final (s : State) {t : Nat} (ht : finished ≤ t) : draw s t = draw s finished := by
+  unfold finished at ht
+  have p : progress t messageStart 800 = 1000 := by
+    unfold progress messageStart
+    apply Nat.min_eq_left
+    rw [Nat.le_div_iff_mul_le (by omega)]
+    omega
+  have p' : progress finished messageStart 800 = 1000 := by decide
+  have h1 : settled ≤ t := by unfold settled; omega
+  have h2 : ¬ t ≤ messageStart := by unfold messageStart; omega
+  have h3 : 600 ≤ t := by omega
+  have e : messageShapes s t = messageShapes s finished := by
+    simp [messageShapes, h2, p, p', show ¬ finished ≤ messageStart from by decide]
+  have e2 : tiles s t = tiles s finished := by
+    simp [tiles, h1, show settled ≤ finished from by decide]
+  have e3 : gainShapes s t = gainShapes s finished := by
+    simp [gainShapes, h3, show (600 : Nat) ≤ finished from by decide]
+  simp only [draw, e, e2, e3]
 
 /-! ### Tiles at rest -/
 

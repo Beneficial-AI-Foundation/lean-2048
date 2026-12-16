@@ -297,11 +297,12 @@ theorem openNumbers_good {ns : List Nat} {s : State} (h : openNumbers ns = some 
 
 theorem start_good (saved : String) (r : Rolls) : Good (start saved r) := by
   unfold start
-  simp only
   split
   · rename_i s h
     obtain ⟨ns, _, hs⟩ := Option.bind_eq_some_iff.mp h
-    exact openNumbers_good hs
+    split
+    · exact newGame_good _ _
+    · exact openNumbers_good hs
   · exact newGame_good _ _
 
 /-- Every state a player can get to is good. -/

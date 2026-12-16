@@ -31,6 +31,7 @@
 #define VERSION "0.1.0"
 
 /* From Lean: the compiled CODE/Main.lean and its three entry points. */
+void lean_initialize_runtime_module(void);
 lean_object *initialize_lean2048_CODE_Main(uint8_t builtin);
 lean_object *lean2048_start(void);
 lean_object *lean2048_report(lean_object *text);
@@ -154,6 +155,7 @@ int main(int argc, char **argv) {
     puts("Lean 2048 " VERSION);
     return 0;
   }
+  lean_initialize_runtime_module();
   lean_object *ready = initialize_lean2048_CODE_Main(1);
   if (!lean_io_result_is_ok(ready)) {
     lean_io_result_show_error(ready);
@@ -161,6 +163,7 @@ int main(int argc, char **argv) {
   }
   lean_dec_ref(ready);
   lean_io_mark_end_initialization();
+  lean_init_task_manager();
   if (argc == 2 && strcmp(argv[1], "--headless") == 0) {
     lean_object *done = lean2048_headless();
     int ok = lean_io_result_is_ok(done);

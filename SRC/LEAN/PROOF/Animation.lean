@@ -148,6 +148,23 @@ theorem tiles_glide_to_where_they_belong {s : State} (h : Reachable s) (d : Dir)
   simp only [step, move_eq h.good hp hm]
   exact glides_sum h.good.four d hc
 
+theorem filter_single {α} {l : List α} (hn : l.Nodup) {p : α → Bool} {x : α} (hx : x ∈ l)
+    (hp : p x = true) (only : ∀ y ∈ l, p y = true → y = x) : l.filter p = [x] := by
+  induction l with
+  | nil => simp at hx
+  | cons a l ih =>
+    obtain ⟨ha, hn⟩ := List.nodup_cons.mp hn
+    by_cases e : a = x
+    · subst e
+      rw [List.filter_cons_of_pos hp]
+      congr 1
+      rw [List.filter_eq_nil_iff]
+      intro y hy hpy
+      exact ha (only y (by simp [hy]) hpy ▸ hy)
+    · have hpa : ¬ p a = true := fun h => e (only a (by simp) h)
+      rw [List.filter_cons_of_neg hpa]
+      exact ih hn ((List.mem_cons.mp hx).resolve_left (Ne.symm e)) fun y hy => only y (by simp [hy])
+
 /-! ### The first picture after a move -/
 
 theorem numbersIn_glide_start {c : Nat × Nat} (hc : OnBoard c) {g : Glide} (hg : OnBoard g.start) :
@@ -238,6 +255,33 @@ theorem glides_nodup {b : Board} (d : Dir) : (glides d b).Nodup := by
     have : [0, 1, 2, 3].Pairwise (fun a b : Nat => a ≠ b) := by decide
     exact this.imp fun {i j} hij => apart i j hij
 
+/-- When a move changes the board, every tile glides exactly once, from its own cell and with its own
+number; nothing glides from an empty cell. -/
+theorem every_tile_glides_once {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
+    (hp : Playing s) (hm : CanMove s.board d) :
+    (∀ cell, OnBoard cell →
+      ((step s (.move d) r).effects.glides.filter fun g => g.start == cell).map (·.value) =
+        if cellAt s.board cell = 0 then [] else [cellAt s.board cell]) ∧
+    ∀ g ∈ (step s (.move d) r).effects.glides, OnBoard g.start ∧ OnBoard g.stop := by
+  simp only [step, move_eq h.good hp hm]
+  constructor
+  · intro cell hc
+    obtain ⟨i, k, hi, hk, rfl⟩ := place_surj d hc
+    have only : ∀ x ∈ glides d s.board, (x.start == place d i k) = true → cellAt s.board (place d i k) ≠ 0 ∧
+        x = ⟨cellAt s.board (place d i k), place d i k, place d i (stopOf d s.board i k)⟩ := by
+      intro x hx hs
+      obtain ⟨i', k', _, hk', h0, rfl⟩ := mem_glides.mp hx
+      obtain ⟨rfl, rfl⟩ := (place_inj hk' hk).mp (beq_iff_eq.mp hs)
+      exact ⟨h0, rfl⟩
+    by_cases h0 : cellAt s.board (place d i k) = 0
+    · rw [List.filter_eq_nil_iff.mpr fun x hx hs => (only x hx hs).1 h0]; simp [h0]
+    · rw [filter_single (glides_nodup d) (mem_glides.mpr ⟨i, k, hi, hk, h0, rfl⟩) (by simp)
+        fun y hy hs => (only y hy hs).2]
+      simp [h0]
+  · intro g hg
+    obtain ⟨i, k, hi, hk, _, rfl⟩ := mem_glides.mp hg
+    exact ⟨place_onBoard hi hk, place_onBoard hi (stopOf_lt h.good.four d hi hk)⟩
+
 theorem le_sum {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.sum := by
   induction l with
   | nil => simp at h
@@ -246,6 +290,20 @@ theorem le_sum {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.sum := by
     rcases List.mem_cons.mp h with rfl | h
     · omega
     · have := ih h; omega
+
+/-- A tile stops on the board, where the board after sliding has a tile. -/
+theorem glide_stop {b : Board} (h : IsFourByFour b) (d : Dir) {x : Glide} (hx : x ∈ glides d b) :
+    OnBoard x.stop ∧ cellAt (slideBoard d b) x.stop ≠ 0 := by
+  obtain ⟨i, k, hi, hk, h0, e⟩ := mem_glides.mp hx
+  have ho : OnBoard x.stop := by rw [e]; exact place_onBoard hi (stopOf_lt h d hi hk)
+  refine ⟨ho, ?_⟩
+  rw [← glides_sum h d ho]
+  intro hz
+  have := le_sum (List.mem_map.mpr ⟨x, List.mem_filter.mpr ⟨hx, beq_self_eq_true x.stop⟩, rfl⟩ :
+    x.value ∈ ((glides d b).filter fun g => g.stop == x.stop).map (·.value))
+  rw [hz] at this
+  have hv : x.value = cellAt b (place d i k) := by rw [e]
+  omega
 
 /-- The first picture after a move that changed the board shows every cell as it was before the
 move, so no tile jumps. -/
@@ -263,19 +321,7 @@ theorem animation_begins_with_the_old_picture {s : State} (h : Reachable s) (d :
     intro x hx
     obtain ⟨i, k, hi, hk, _, rfl⟩ := mem_glides.mp hx
     exact place_onBoard hi hk
-  -- The number in a cell of the new board is not zero where a tile stops.
-  have stop_pos : ∀ x ∈ glides d s.board, OnBoard x.stop ∧ cellAt (slideBoard d s.board) x.stop ≠ 0 := by
-    intro x hx
-    obtain ⟨i, k, hi, hk, h0, e⟩ := mem_glides.mp hx
-    have ho : OnBoard x.stop := by rw [e]; exact place_onBoard hi (stopOf_lt g.four d hi hk)
-    refine ⟨ho, ?_⟩
-    rw [← glides_sum g.four d ho]
-    intro hz
-    have := le_sum (List.mem_map.mpr ⟨x, List.mem_filter.mpr ⟨hx, beq_self_eq_true x.stop⟩, rfl⟩ :
-      x.value ∈ ((glides d s.board).filter fun g => g.stop == x.stop).map (·.value))
-    rw [hz] at this
-    have hv : x.value = cellAt s.board (place d i k) := by rw [e]
-    omega
+  have stop_pos := fun x hx => glide_stop g.four d (x := x) hx
   have other : ∀ c, OnBoard c → c ≠ new → cellAt (setCell (slideBoard d s.board) new (newTile r.first.kind)) c =
       cellAt (slideBoard d s.board) c := by
     intro c hc' hne; rw [cellAt_setCell hf _ hn hc']; simp [hne]
@@ -360,5 +406,181 @@ theorem animation_begins_with_the_old_picture {s : State} (h : Reachable s) (d :
       · rw [only x hxm e] at hxs
         exact absurd (beq_iff_eq.mp hxs).symm hne
       · simp [e]
+
+/-! ### The pictures in between -/
+
+theorem curveFind_le (a b x : Nat) : ∀ n low high, low ≤ 1000 → high ≤ 1000 →
+    curveFind a b x n low high ≤ 1000 := by
+  intro n
+  induction n with
+  | zero => intro low high hl _; exact hl
+  | succ n ih =>
+    intro low high hl hh
+    simp only [curveFind]
+    split
+    · exact ih _ _ (by omega) hh
+    · exact ih _ _ hl (by omega)
+
+theorem curveAt_le {a b s : Nat} (ha : a ≤ 1000) (hb : b ≤ 1000) (hs : s ≤ 1000) :
+    curveAt a b s ≤ 1000 := by
+  unfold curveAt
+  obtain ⟨u, hu⟩ : ∃ u, u + s = 1000 := ⟨1000 - s, by omega⟩
+  have e : 1000 - s = u := by omega
+  simp only [e]
+  apply Nat.div_le_of_le_mul
+  have h1 := Nat.mul_le_mul_left (3 * u * u * s) ha
+  have h2 := Nat.mul_le_mul_left (3 * u * s * s) hb
+  have h3 : (u + s) * (u + s) * (u + s) = u * u * u + 3 * u * u * s + 3 * u * s * s + s * s * s := by
+    grind
+  rw [hu] at h3
+  omega
+
+theorem easeInOut_le (x : Nat) : easeInOut x ≤ 1000 := by
+  unfold easeInOut curve
+  split
+  · omega
+  · split
+    · omega
+    · exact curveAt_le (by omega) (by omega) (curveFind_le _ _ _ _ _ _ (by omega) (by omega))
+
+theorem between_le {a b : Int} {part : Nat} (h : part ≤ 1000) :
+    min a b ≤ between a b part ∧ between a b part ≤ max a b := by
+  unfold between
+  have hp : (0 : Int) ≤ part := Int.natCast_nonneg _
+  have hq : (part : Int) ≤ 1000 := by omega
+  rcases Int.le_total a b with hab | hab
+  · have h1 := Int.mul_nonneg (show 0 ≤ b - a by omega) hp
+    have h2 := Int.mul_le_mul_of_nonneg_left hq (show 0 ≤ b - a by omega)
+    omega
+  · have h1 := Int.mul_nonneg (show 0 ≤ a - b by omega) hp
+    have h2 := Int.mul_le_mul_of_nonneg_left hq (show 0 ≤ a - b by omega)
+    have h3 : (b - a) * (part : Int) = -((a - b) * part) := by rw [← Int.neg_mul]; congr 1; omega
+    omega
+
+/-- The number on a tile is in the middle of the tile. -/
+theorem text_in_tile {x y x' y' : Int} {scale solid v size : Nat} {align : Align} {color : Color}
+    {pieces : List (Bool × String)}
+    (h : .text .tile x' y' size align color pieces ∈ tileShapes x y scale solid v) :
+    x' = x + 5350 ∧ y' = y + 5350 ∧ wholeText pieces = toString v := by
+  unfold tileShapes at h
+  split at h
+  · simp at h
+  · simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h
+    rcases h with (h | h) | h | h
+    · split at h <;> simp at h
+    · split at h <;> simp at h
+    · simp at h
+    · simp only [Shape.text.injEq, true_and] at h
+      obtain ⟨rfl, rfl, _, _, _, rfl⟩ := h
+      exact ⟨rfl, rfl, by simp [wholeText]⟩
+
+theorem glide_on_the_way (g : Glide) (t : Nat) :
+    OnTheWay g.start g.stop
+      (between (columnLeft g.start.2) (columnLeft g.stop.2) (easeInOut (progress t 0 100)) + 5350)
+      (between (rowTop g.start.1) (rowTop g.stop.1) (easeInOut (progress t 0 100)) + 5350) := by
+  have h1 := between_le (a := columnLeft g.start.2) (b := columnLeft g.stop.2)
+    (easeInOut_le (progress t 0 100))
+  have h2 := between_le (a := rowTop g.start.1) (b := rowTop g.stop.1) (easeInOut_le (progress t 0 100))
+  generalize between (columnLeft g.start.2) (columnLeft g.stop.2) _ = p at *
+  generalize between (rowTop g.start.1) (rowTop g.stop.1) _ = q at *
+  simp only [OnTheWay, middleOf, columnLeft, rowTop, left, boardTop] at *
+  omega
+
+/-- In between, nothing flies about. At every moment after a move, each number on a tile in the picture is
+either the number of a cell, in the middle of this cell, or the number of a gliding tile, on the way from the
+cell where it was to the cell where it stops. And for the first 0.3 seconds every gliding tile is in the
+picture. -/
+theorem tiles_stay_on_their_way {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
+    (hp : Playing s) (hm : CanMove s.board d) (t : Nat) :
+    (∀ x y size align color pieces,
+      .text .tile x y size align color pieces ∈ draw (step s (.move d) r) t →
+      (∃ cell, OnBoard cell ∧ (x, y) = middleOf cell ∧
+        wholeText pieces = toString (cellAt (step s (.move d) r).board cell)) ∨
+      (∃ g ∈ (step s (.move d) r).effects.glides, OnTheWay g.start g.stop x y ∧
+        wholeText pieces = toString g.value)) ∧
+    (t < 300 → ∀ g ∈ (step s (.move d) r).effects.glides, ∃ x y size color,
+      OnTheWay g.start g.stop x y ∧
+      .text .tile x y size .middle color [(true, toString g.value)] ∈ draw (step s (.move d) r) t) := by
+  constructor
+  · generalize step s (.move d) r = s'
+    intro x y size align color pieces hq
+    have hq : .text .tile x y size align color pieces ∈ tiles s' t := by
+      simp only [draw, List.mem_append] at hq
+      rcases hq with ((((hq | hq) | hq) | hq) | hq) | hq
+      · have := pageShapes_layer _ hq; simp [Shape.layer] at this
+      · simp [scoreBox] at hq
+      · simp [scoreBox] at hq
+      · exact hq
+      · have := messageShapes_layer _ _ _ hq; simp [Shape.layer] at this
+      · have := gainShapes_layer _ _ _ hq; simp [Shape.layer] at this
+    simp only [tiles, List.mem_flatMap] at hq
+    obtain ⟨cell, hc, hq⟩ := hq
+    have hc := mem_allCells.mp hc
+    have stand : ∀ scale solid, .text .tile x y size align color pieces ∈
+        tileShapes (columnLeft cell.2) (rowTop cell.1) scale solid (cellAt s'.board cell) →
+        ∃ cell, OnBoard cell ∧ (x, y) = middleOf cell ∧
+          wholeText pieces = toString (cellAt s'.board cell) := by
+      intro scale solid hq
+      obtain ⟨rfl, rfl, e⟩ := text_in_tile hq
+      exact ⟨cell, hc, rfl, e⟩
+    have glide : ∀ g ∈ s'.effects.glides, .text .tile x y size align color pieces ∈ glidingTile g t →
+        ∃ g ∈ s'.effects.glides, OnTheWay g.start g.stop x y ∧ wholeText pieces = toString g.value := by
+      intro g hg hq
+      obtain ⟨rfl, rfl, e⟩ := text_in_tile hq
+      exact ⟨g, hg, glide_on_the_way g t, e⟩
+    split at hq
+    · simp at hq
+    · split at hq
+      · exact .inl (stand _ _ hq)
+      · unfold movingTile at hq
+        simp only at hq
+        split at hq
+        · exact .inl (stand _ _ hq)
+        · split at hq
+          · exact .inl (stand _ _ hq)
+          · rename_i g e
+            exact .inr (glide g (List.mem_filter.mp (e ▸ List.mem_singleton_self g)).1 hq)
+          · rcases List.mem_append.mp hq with hq | hq
+            · obtain ⟨g, hg, hq⟩ := List.mem_flatMap.mp hq
+              exact .inr (glide g (List.mem_filter.mp hg).1 hq)
+            · exact .inl (stand _ _ hq)
+  · intro ht
+    have g := h.good
+    have hf := (slideBoard_slid g.four d).1
+    obtain ⟨new, _, hn, hn0, ea⟩ := addTile_some r.first (empty_after_slide g.four hm)
+    have estep : step s (.move d) r = move s d r.first := rfl
+    rw [estep, move_eq g hp hm, ea]
+    intro x hx
+    obtain ⟨ho, hpos⟩ := glide_stop g.four d hx
+    have hne : x.stop ≠ new := by intro e; rw [e] at hpos; exact hpos hn0
+    refine ⟨_, _, numberSize x.value * 1000 / 1000,
+      blend (numberColor x.value) (blend (tileColor x.value) cellColor 1000) 1000,
+      glide_on_the_way x t, ?_⟩
+    simp only [draw, List.mem_append]
+    left; left; right
+    simp only [tiles, List.mem_flatMap]
+    refine ⟨x.stop, mem_allCells.mpr ho, ?_⟩
+    have hv : cellAt (setCell (slideBoard d s.board) new (newTile r.first.kind)) x.stop ≠ 0 := by
+      rw [cellAt_setCell hf _ hn ho]; simpa [hne] using hpos
+    have h300 : ¬ settled ≤ t := by unfold settled; omega
+    simp only [hv, h300, ite_false]
+    have hmem : x ∈ (glides d s.board).filter fun g => g.stop == x.stop :=
+      List.mem_filter.mpr ⟨hx, by simp⟩
+    have shape : Shape.text .tile
+        (between (columnLeft x.start.2) (columnLeft x.stop.2) (easeInOut (progress t 0 100)) + 5350)
+        (between (rowTop x.start.1) (rowTop x.stop.1) (easeInOut (progress t 0 100)) + 5350)
+        (numberSize x.value * 1000 / 1000) .middle
+        (blend (numberColor x.value) (blend (tileColor x.value) cellColor 1000) 1000)
+        [(true, toString x.value)] ∈ glidingTile x t := by
+      simp [glidingTile, tileShapes, tileSide]
+    unfold movingTile
+    simp only [List.contains_cons, List.contains_nil, Bool.or_false, beq_iff_eq, hne, ite_false]
+    revert hmem
+    generalize (glides d s.board).filter (fun g => g.stop == x.stop) = l
+    intro hmem
+    match l with
+    | [] => simp at hmem
+    | [g] => obtain rfl := List.mem_singleton.mp hmem; exact shape
+    | g :: g' :: l => exact List.mem_append_left _ (List.mem_flatMap.mpr ⟨x, hmem, shape⟩)
 
 end Lean2048

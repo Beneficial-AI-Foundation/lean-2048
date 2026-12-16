@@ -100,6 +100,14 @@ def good_move(game, rng, careful):
     return max(choices)[1] if choices else rng.choice(list(KEYS))
 
 
+def play(program, script):
+    """Give the script to the program and return the lines it answers, the same way on every system."""
+    run = subprocess.run([program, "--headless"], input="\n".join(script).encode(), capture_output=True)
+    if run.returncode:
+        sys.exit(f"the program failed: {run.stderr.decode()}")
+    return run.stdout.decode().splitlines()
+
+
 def numbers_in(picture):
     """The numbers of the tiles in a picture, by cell."""
     found = {}
@@ -168,10 +176,7 @@ def main():
                 script.append(f"draw {now + rng.choice([300, 700, 2000, 9000])}")
                 expected.append(dict(game.tiles))
         losses += game.over
-    run = subprocess.run([program, "--headless"], input="\n".join(script), capture_output=True, text=True)
-    if run.returncode:
-        sys.exit(f"the program failed: {run.stderr}")
-    lines = iter(run.stdout.splitlines())
+    lines = iter(play(program, script))
     for number, want in enumerate(expected):
         if isinstance(want, dict):
             picture = []
@@ -191,8 +196,7 @@ def main():
 
     # The app's own random numbers: are the tiles really 9 to 1 and the cells even?
     count = 20000
-    run = subprocess.run([program, "--headless"], input="\n" + "roll\n" * count, capture_output=True, text=True)
-    rolls = [tuple(map(int, line.split())) for line in run.stdout.splitlines()[1:]]
+    rolls = [tuple(map(int, line.split())) for line in play(program, [""] + ["roll"] * count)[1:]]
     fours = sum(r[1] % 10 == 9 for r in rolls) / count
     cells = [sum(r[0] % 14 == k for r in rolls) / count * 14 for k in range(14)]
     print(f"{count} random numbers of the app: {fours:.1%} fours, cells between {min(cells):.2f} and "

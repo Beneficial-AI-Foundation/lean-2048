@@ -19,20 +19,28 @@ LEAN = Path(__file__).resolve().parents[2] / "SRC" / "LEAN"
 
 # Topic of the Challenge: (file with the proofs, claims).
 CLAIMS = {
-    "Rules/Board": ("Rules", ["board_is_four_by_four", "every_tile_is_a_power_of_two", "new_game_has_two_tiles"]),
+    "Rules/Board": ("Rules", ["board_is_four_by_four", "every_tile_is_a_power_of_two", "new_game_has_two_tiles",
+                              "new_game_prefers_no_cell"]),
     "Rules/Moves": ("Rules", ["move_follows_the_rule", "useless_move_changes_nothing", "move_keeps_the_sum",
                               "tiles_never_get_lost"]),
     "Rules/New_tiles": ("Rules", ["nine_of_ten_new_tiles_are_twos", "every_empty_cell_has_an_equal_chance"]),
-    "Rules/Score": ("Rules", ["score_grows_by_the_merged_tiles", "best_is_never_below_the_score",
-                              "best_never_falls"]),
-    "Rules/Keep_going": ("Rules", ["keep_going_continues"]),
+    "Rules/Score": ("Rules", ["score_grows_by_the_merged_tiles", "best_is_the_highest_score"]),
+    "Rules/Game_over_and_won": ("Rules", ["over_and_won_are_exact"]),
+    "Rules/Keep_going": ("Rules", ["keep_going_continues", "keep_going_is_remembered"]),
     "Screen/Winning_and_losing": ("Screen", ["game_over_is_shown_exactly_when_no_move_is_left",
-                                             "win_is_shown_exactly_when_2048_is_first_made"]),
-    "Screen/Tiles_and_scores": ("Screen", ["picture_shows_the_board", "scores_are_shown", "points_float_up"]),
-    "Screen/Animation": ("Animation", ["animation_begins_with_the_old_picture", "tiles_glide_to_where_they_belong"]),
-    "App/Keys_and_buttons": ("App", ["arrow_keys_and_wasd_move", "buttons_do_what_they_say",
-                                     "clicks_beside_the_buttons_do_nothing", "buttons_are_where_they_are_drawn"]),
-    "App/Saving_and_running": ("App", ["saved_game_comes_back", "app_always_plays_by_the_rules"]),
+                                             "win_is_shown_exactly_when_2048_is_first_made",
+                                             "win_is_shown_in_every_position", "messages_are_always_true"]),
+    "Screen/Tiles_and_scores": ("Screen", ["picture_shows_the_board", "scores_are_shown", "points_float_up",
+                                            "no_points_without_a_move"]),
+    "Screen/Animation": ("Animation", ["animation_begins_with_the_old_picture", "every_tile_glides_once",
+                                       "tiles_glide_to_where_they_belong", "tiles_stay_on_their_way"]),
+    "Screen/Time": ("App", ["screen_follows_the_game", "picture_comes_to_rest"]),
+    "App/Keys_and_buttons": ("App", ["keys_do_what_they_should", "held_keys_are_recognised",
+                                     "buttons_are_there_when_needed", "buttons_do_what_they_say",
+                                     "buttons_are_where_they_are_drawn", "everything_else_does_nothing"]),
+    "App/Saving": ("Saving", ["saved_game_comes_back", "saving_keeps_the_higher_best_score",
+                              "lost_game_is_not_opened_again", "best_score_survives_a_damaged_file"]),
+    "App/Running": ("App", ["app_always_plays_by_the_rules"]),
 }
 NAMES = [name for _, names in CLAIMS.values() for name in names]
 

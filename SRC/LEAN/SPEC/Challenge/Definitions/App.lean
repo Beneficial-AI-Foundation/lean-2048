@@ -13,13 +13,28 @@ structure App where
   since : Nat
 deriving DecidableEq, Repr
 
-/-- What the window reports. `modifiers` are the keys held down together with a key, as Tk numbers
-them; `x` and `y` are where the player clicked, in hundredths of a pixel. -/
+/-- The systems the app runs on. -/
+inductive Desktop where
+  | mac | windows | linux
+deriving DecidableEq, Repr
+
+/-- What the window reports. `state` is the number Tk gives for the keys that are held down together with
+the key; `x` and `y` are where the player clicked, in hundredths of a pixel. -/
 inductive Input where
-  | key (name : String) (modifiers : Nat)
+  | key (name : String) (system : Desktop) (state : Nat)
   | click (x y : Int)
   | tick
 deriving DecidableEq, Repr
+
+/-- Is Shift, Control, Alt or Command (Option, the Windows key of Linux) held down? In Tk's number each key
+has its own power of two, and not the same one on every system: 8 is Command on a Mac and Alt on Linux,
+but on Windows it is Num Lock. -/
+def held (system : Desktop) (state : Nat) : Bool :=
+  let keys := match system with
+    | .mac => [1, 4, 8, 16]
+    | .windows => [1, 4, 131072]
+    | .linux => [1, 4, 8, 64]
+  keys.any fun key => state / key % 2 == 1
 
 /-- The keys of the original: arrow keys, WASD, the vi keys HJKL, and R for a new game. -/
 def keyAction (name : String) : Option Action :=
@@ -30,14 +45,10 @@ def keyAction (name : String) : Option Action :=
   else if name ∈ ["r", "R"] then some .newGame
   else none
 
-/-- Shift, Control, Command or Alt is held down (bits 0, 2 and 3; on Windows Alt is bit 17). -/
-def held (modifiers : Nat) : Bool :=
-  modifiers.testBit 0 || modifiers.testBit 2 || modifiers.testBit 3 || modifiers.testBit 17
-
 /-- The action a key or a click stands for, if any. -/
 def App.actionOf (a : App) (i : Input) (now : Nat) : Option Action :=
   match i with
-  | .key name modifiers => if held modifiers then none else keyAction name
+  | .key name system state => if held system state then none else keyAction name
   | .click x y => ((buttons a.game (now - a.since)).find? (·.covers x y)).map (·.action)
   | .tick => none
 

@@ -109,11 +109,21 @@ def textsOf (layer : Layer) : List Shape → List String
     if l = layer then wholeText pieces :: textsOf layer rest else textsOf layer rest
   | _ :: rest => textsOf layer rest
 
-/-- The point lies in the square of a cell: 107 pixels wide and high, 121 pixels from one cell to
-the next. -/
+/-- The point lies in the square of a cell. The first cell begins 55 pixels from the left and 217 pixels
+from the top of the window, a square is 107 pixels wide and high, and the next one begins 121 pixels
+further right or further down. (Lengths are in hundredths of a pixel.) -/
 def InCell (cell : Nat × Nat) (x y : Int) : Bool :=
-  decide (columnLeft cell.2 ≤ x ∧ x < columnLeft cell.2 + tileSide ∧
-    rowTop cell.1 ≤ y ∧ y < rowTop cell.1 + tileSide)
+  decide (5500 + 12100 * (cell.2 : Int) ≤ x ∧ x < 5500 + 12100 * (cell.2 : Int) + 10700 ∧
+    21700 + 12100 * (cell.1 : Int) ≤ y ∧ y < 21700 + 12100 * (cell.1 : Int) + 10700)
+
+/-- The middle of a cell's square. -/
+def middleOf (cell : Nat × Nat) : Int × Int :=
+  (5500 + 12100 * (cell.2 : Int) + 5350, 21700 + 12100 * (cell.1 : Int) + 5350)
+
+/-- The point is on the way from one cell to another: not further left, right, up or down than both. -/
+def OnTheWay (start stop : Nat × Nat) (x y : Int) : Prop :=
+  min (middleOf start).1 (middleOf stop).1 ≤ x ∧ x ≤ max (middleOf start).1 (middleOf stop).1 ∧
+  min (middleOf start).2 (middleOf stop).2 ≤ y ∧ y ≤ max (middleOf start).2 (middleOf stop).2
 
 /-- The numbers on tiles that stand in the square of a cell (their middle is there). -/
 def numbersIn (cell : Nat × Nat) : List Shape → List String

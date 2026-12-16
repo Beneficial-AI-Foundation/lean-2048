@@ -139,21 +139,22 @@ theorem score_grows_by_the_merged_tiles {s : State} (h : Reachable s) (d : Dir) 
     (step s (.move d) r).score = s.score + (mergedOnBoard d s.board).sum := by
   simp only [step, move_eq h.good hp hm, gained_eq h.good.four]
 
-/-- The best score is never below the score. -/
-theorem best_is_never_below_the_score {s : State} (h : Reachable s) : s.score ≤ s.best := h.good.best
-
-/-- The best score never falls, whatever the player does, also when a new game begins. -/
-theorem best_never_falls (s : State) (a : Action) (r : Rolls) : s.best ≤ (step s a r).best := by
+/-- The best score is exact: whatever the player does, afterwards it is the larger of the best score before
+and the score now. So it is never below the score and never falls, also when a new game begins. -/
+theorem best_is_the_highest_score {s : State} (h : Reachable s) (a : Action) (r : Rolls) :
+    (step s a r).best = max s.best (step s a r).score := by
+  have hb := h.good.best
+  have key : ∀ x y : Nat, y ≤ x → x = max x y := by intro x y h; omega
   cases a with
-  | newGame => exact Nat.le_refl _
-  | keepGoing => simp only [step]; split <;> exact Nat.le_refl _
+  | newGame => exact key _ _ (Nat.zero_le _)
+  | keepGoing => simp only [step]; split <;> exact key _ _ hb
   | move d =>
     simp only [step, move]
     split
-    · exact Nat.le_refl _
+    · exact key _ _ hb
     · split
-      · exact Nat.le_refl _
-      · exact Nat.le_max_left ..
+      · exact key _ _ hb
+      · rfl
 
 /-- A new game begins with score 0 and exactly two tiles, each a 2 or a 4 as the random numbers say,
 on an otherwise empty board. The best score stays. -/
@@ -188,6 +189,81 @@ theorem new_game_has_two_tiles (s : State) (r : Rolls) :
   by_cases q1 : cell = one
   · subst q1; simp [hne]
   · simp [q1]
+
+/-- What a new tile does to the board, by its random number: with the `n` empty cells in their order,
+the remainder by `n` says which one is filled. -/
+theorem addTile_at {b : Board} {cell : Nat × Nat} (hc : OnBoard cell) (h0 : cellAt b cell = 0) :
+    ∃ k, k < (emptyCells b).length ∧ ∀ r : Roll, (r.cell % (emptyCells b).length = k →
+      (addTile b r).1 = setCell b cell (newTile r.kind)) ∧
+      (r.cell % (emptyCells b).length ≠ k → ∃ other, other ≠ cell ∧ OnBoard other ∧
+        (addTile b r).1 = setCell b other (newTile r.kind)) := by
+  have hmem := mem_emptyCells.mpr ⟨hc, h0⟩
+  obtain ⟨k, hk, ek⟩ := List.getElem_of_mem hmem
+  refine ⟨k, hk, fun r => ?_⟩
+  obtain ⟨c, hg, hc', _, ea⟩ := addTile_some r ⟨cell, hc, h0⟩
+  have hlt := Nat.mod_lt r.cell (show 0 < (emptyCells b).length by omega)
+  have hg' : (emptyCells b)[r.cell % (emptyCells b).length] = c := by
+    rw [List.getElem?_eq_getElem hlt] at hg; exact Option.some.inj hg
+  constructor
+  · intro e
+    have : c = cell := by rw [← hg', ← ek]; simp [e]
+    rw [ea, this]
+  · intro e
+    refine ⟨c, fun hq => e ?_, hc', by rw [ea]⟩
+    apply (List.Nodup.getElem_inj (emptyCells_nodup (b := b))).mp
+    rw [hg', ek, hq]
+
+/-- In a new game no cell is preferred. Each of the 16 cells gets the first tile for exactly one of the
+16 remainders that the first random number can have when it is divided by 16; after that, each of the
+other 15 cells gets the second tile for exactly one of 15 remainders of the second random number. -/
+theorem new_game_prefers_no_cell (s : State) {one : Nat × Nat} (h1 : OnBoard one) :
+    ∃ k, k < 16 ∧ ∀ two, OnBoard two → two ≠ one → ∃ j, j < 15 ∧ ∀ r : Rolls, r.first.cell % 16 = k →
+      cellAt (step s .newGame r).board one = newTile r.first.kind ∧
+      (cellAt (step s .newGame r).board two ≠ 0 ↔ r.second.cell % 15 = j) := by
+  obtain ⟨k, hk, e1⟩ := addTile_at h1 (cellAt_emptyBoard h1)
+  have l16 : (emptyCells emptyBoard).length = 16 := by decide
+  rw [l16] at hk e1
+  refine ⟨k, hk, fun two h2 hne => ?_⟩
+  -- The empty cells after the first tile do not depend on its number.
+  have cells : ∀ v, v ≠ 0 → emptyCells (setCell emptyBoard one v) = allCells.filter fun c => c != one := by
+    intro v hv
+    unfold emptyCells
+    apply List.filter_congr
+    intro c hc
+    have hc := mem_allCells.mp hc
+    rw [cellAt_setCell emptyBoard_four v h1 hc, cellAt_emptyBoard hc]
+    by_cases q : c = one <;> simp [q, hv]
+  have l15 : ∀ c ∈ allCells, (allCells.filter fun c' => c' != c).length = 15 := by decide
+  have l15 := l15 one (mem_allCells.mpr h1)
+  have hmem : two ∈ allCells.filter fun c => c != one := by
+    rw [List.mem_filter]; exact ⟨mem_allCells.mpr h2, by simpa using hne⟩
+  obtain ⟨j, hj, ej⟩ := List.getElem_of_mem hmem
+  refine ⟨j, by omega, fun r hr => ?_⟩
+  have hv := (newTile_power r.first.kind).ne_zero
+  have b1 : (addTile emptyBoard r.first).1 = setCell emptyBoard one (newTile r.first.kind) := (e1 r.first).1 hr
+  have hf := setCell_four emptyBoard_four (newTile r.first.kind) h1
+  have z : ∀ c, OnBoard c → c ≠ one → cellAt (setCell emptyBoard one (newTile r.first.kind)) c = 0 := by
+    intro c hc hn; rw [cellAt_setCell emptyBoard_four _ h1 hc, cellAt_emptyBoard hc]; simp [hn]
+  obtain ⟨new, hg, hn, hn0, ea⟩ := addTile_some r.second ⟨two, h2, z two h2 hne⟩
+  have hne1 : one ≠ new := by
+    intro q; rw [← q, cellAt_setCell emptyBoard_four _ h1 h1] at hn0; simp at hn0; exact hv hn0
+  have board : (step s .newGame r).board =
+      setCell (setCell emptyBoard one (newTile r.first.kind)) new (newTile r.second.kind) := by
+    simp only [step, newGame, b1, ea]
+  rw [cells _ hv, l15] at hg
+  have hlt : r.second.cell % 15 < (allCells.filter fun c => c != one).length := by omega
+  have hg' : (allCells.filter fun c => c != one)[r.second.cell % 15] = new := by
+    rw [List.getElem?_eq_getElem hlt] at hg; exact Option.some.inj hg
+  rw [board, cellAt_setCell hf _ hn h1, cellAt_setCell hf _ hn h2, z two h2 hne]
+  constructor
+  · simp [hne1, cellAt_setCell emptyBoard_four _ h1 h1]
+  · have hw := (newTile_power r.second.kind).ne_zero
+    have inj := List.Nodup.getElem_inj (List.Pairwise.filter (fun c => c != one)
+      (by decide : allCells.Nodup)) (hi := hlt) (hj := hj)
+    rw [← inj, hg', ej]
+    by_cases q : two = new
+    · simp [q, hw]
+    · simp [q, Ne.symm q]
 
 /-! ### Game over -/
 
@@ -268,6 +344,20 @@ theorem movesLeft_iff {b : Board} (h : IsFourByFour b)
 /-- The code's "over" means: no direction changes the board. -/
 theorem over_iff {s : State} (g : Good s) : s.over = true ↔ ∀ d, ¬ CanMove s.board d := by
   rw [← movesLeft_iff g.four g.some]; simp [State.over]
+
+theorem won_iff {s : State} (g : Good s) : s.won = true ↔
+    (∃ cell, OnBoard cell ∧ 2048 ≤ cellAt s.board cell) ∧ s.keep = false ∧ ∃ d, CanMove s.board d := by
+  have ho : s.over = false ↔ ∃ d, CanMove s.board d := by
+    rw [← Bool.not_eq_true, over_iff g]; exact Classical.not_forall_not
+  simp only [State.won, Bool.and_eq_true, Bool.not_eq_true', ho, has2048_iff g.four, and_assoc]
+
+/-- In these claims a game is "over" and "You win!" waits for an answer exactly when the rules say so. Over:
+no direction would change the board. "You win!": there is a tile of 2048 or more, "Keep going" was not
+chosen in this game, and a move is still possible. -/
+theorem over_and_won_are_exact {s : State} (h : Reachable s) :
+    (s.over = true ↔ ∀ d, ¬ CanMove s.board d) ∧
+    (s.won = true ↔ (∃ cell, OnBoard cell ∧ 2048 ≤ cellAt s.board cell) ∧ s.keep = false ∧
+      ∃ d, CanMove s.board d) := ⟨over_iff h.good, won_iff h.good⟩
 
 /-- No move makes the highest tile lower: wherever a tile was before the move, there is afterwards a
 tile with the same or a higher number somewhere on the board. -/
@@ -372,8 +462,20 @@ theorem won_after {s : State} {d : Dir} (g : Good s) (hp : Playing s) (hm : CanM
   · rintro ⟨h1, h2, h3⟩
     exact ⟨⟨Or.inr ⟨2048, h2, Nat.le_refl _⟩, h1⟩, h3⟩
 
-/-- After "Keep going" the game goes on with the same tiles, score and best score, and moves count
-again. "You win!" does not come back in this game, whatever moves follow. -/
+/-- The game remembers "Keep going" exactly: a new game begins without it, choosing it while "You win!"
+waits sets it, and moves never change it. -/
+theorem keep_going_is_remembered (s : State) (d : Dir) (r : Rolls) :
+    (step s .newGame r).keep = false ∧ (step s .keepGoing r).keep = (s.keep || s.won) ∧
+    (step s (.move d) r).keep = s.keep := by
+  refine ⟨rfl, ?_, ?_⟩
+  · simp only [step]; split <;> simp [*]
+  · simp only [step, move]
+    split
+    · rfl
+    · split <;> rfl
+
+/-- When "You win!" is on the screen and the player chooses "Keep going", the game goes on with the same
+tiles, score and best score, and moves count again. "You win!" does not come back in this game, whatever moves follow. -/
 theorem keep_going_continues {s : State} (hw : s.won = true) (r : Rolls) :
     (step s .keepGoing r).board = s.board ∧ (step s .keepGoing r).score = s.score ∧
     (step s .keepGoing r).best = s.best ∧ Playing (step s .keepGoing r) ∧

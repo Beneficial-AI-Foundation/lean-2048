@@ -20,17 +20,35 @@ def dataFolder : IO System.FilePath := do
                    else return folder / "lean-2048"
   | none => return home / ".local" / "share" / "lean-2048"
 
-/-- The text of the saved game; empty if there is none or it cannot be read. -/
+/-- The text of the saved game; empty if there is none. A file that is not text counts as "?". -/
 def readSaved : IO String := do
-  try IO.FS.readFile ((← dataFolder) / "game.txt") catch _ => return ""
+  let file := (← dataFolder) / "game.txt"
+  if ← file.pathExists then
+    try return (String.fromUTF8? (← IO.FS.readBinFile file)).getD "?" catch _ => return "?"
+  return ""
 
-/-- Write the saved game to a new file and then put it in the place of the old one. -/
+/-- Write all of the text to a new file and make sure that it is on the disk; if not, remove the file. -/
+def writeNew (file : System.FilePath) (text : String) : IO Unit := do
+  try
+    IO.FS.withFile file .write fun handle => do
+      handle.putStr text
+      handle.flush
+  catch e =>
+    if ← file.pathExists then IO.FS.removeFile file
+    throw e
+
+/-- Save the game. The new text goes to a file of its own first and takes the place of the old one only
+when all of it is written, so a full disk cannot destroy the old one. A file that the app cannot read is
+kept as game.bad. -/
 def writeSaved (s : State) : IO Unit := do
   try
     let folder ← dataFolder
     IO.FS.createDirAll folder
-    IO.FS.writeFile (folder / "game.new") (save s)
-    IO.FS.rename (folder / "game.new") (folder / "game.txt")
+    let old ← readSaved
+    let new := folder / s!"game-{← IO.Process.getPID}.new"
+    writeNew new (saveOver old s)
+    if worthKeeping old then IO.FS.rename (folder / "game.txt") (folder / "game.bad")
+    IO.FS.rename new (folder / "game.txt")
   catch e => IO.eprintln s!"Lean 2048: the game could not be saved: {e}"
 
 /-- Random numbers from the operating system. -/
@@ -51,16 +69,20 @@ def show_ (a : App) (now : Nat) : String :=
 @[export lean2048_start]
 def startApp : IO String := do
   let game := start (← readSaved) (← readRolls)
-  writeSaved game
   let now ← IO.monoMsNow
   let a : App := { game := game, since := now }
   running.set (some a)
   return show_ a now
 
-/-- A report of the window: `key <name> <modifiers>`, `click <x> <y>` or `tick`. -/
+/-- The system this program was built for. -/
+def desktop : Desktop :=
+  if System.Platform.isWindows then .windows else if System.Platform.isOSX then .mac else .linux
+
+/-- A report of the window: `key <name> <Tk's number for the keys held with it>`, `click <x> <y>` or
+`tick`. -/
 def parseInput (report : String) : Option Input :=
   match report.splitOn " " with
-  | ["key", name, modifiers] => modifiers.toNat?.map (.key name)
+  | ["key", name, state] => do return .key name desktop (← state.toNat?)
   | ["click", x, y] => do return .click (← x.toInt?) (← y.toInt?)
   | ["tick"] => some .tick
   | _ => none
@@ -81,8 +103,9 @@ def report (text : String) : IO String := do
 
 `--headless` runs the same functions on a script from standard input, for the tests
 (SRC/TEST/play.py). The first line is the text of a saved game. Then one line per event:
-`key <name> <modifiers> <now> <cell> <kind> <cell> <kind>`, `click <x> <y> <now> …` and
-`draw <now>`; `roll` prints random numbers of the app. -/
+`key <name> <state> <now> <cell> <kind> <cell> <kind>`, `click <x> <y> <now> …` and
+`draw <now>`; `roll` prints random numbers of the app. For SRC/TEST/saving.py, `open` opens the saved game
+from the disk and `write` saves it, with the same two functions as the app with its window. -/
 
 def describe (a : App) : String :=
   let pair := fun (p : Nat × Nat) => s!"{p.1},{p.2}"
@@ -95,12 +118,19 @@ def describe (a : App) : String :=
 def headless : IO Unit := do
   let input ← IO.getStdin
   let output ← IO.getStdout
-  let lines := (← input.readToEnd).splitOn "\n"
-  let mut a : App := { game := start (lines.headD "") ⟨⟨0, 0⟩, ⟨0, 0⟩⟩, since := 0 }
+  let next := do return (← input.getLine)
+  let mut a : App := { game := start (← next) ⟨⟨0, 0⟩, ⟨0, 0⟩⟩, since := 0 }
   output.putStrLn (describe a)
-  for line in lines.drop 1 do
-    match line.splitOn " " with
+  output.flush
+  repeat
+    let line ← next
+    if line.isEmpty then break
+    match line.trimAsciiEnd.toString.splitOn " " with
     | ["draw", now] => output.putStrLn (commands (a.screen (now.toNat?.getD 0)) ++ "\nend")
+    | ["open"] =>
+      a := { game := start (← readSaved) (← readRolls), since := 0 }
+      output.putStrLn (describe a)
+    | ["write"] => writeSaved a.game
     | ["roll"] =>
       let r ← readRolls
       output.putStrLn s!"{r.first.cell} {r.first.kind} {r.second.cell} {r.second.kind}"
@@ -110,6 +140,6 @@ def headless : IO Unit := do
         a := a.handle input (n now) ⟨⟨n c₁, n k₁⟩, ⟨n c₂, n k₂⟩⟩
         output.putStrLn (describe a)
     | _ => pure ()
-  output.flush
+    output.flush
 
 end Lean2048
