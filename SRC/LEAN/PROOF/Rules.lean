@@ -40,9 +40,10 @@ theorem empty_after_slide {b : Board} (h : IsFourByFour b) {d : Dir} (hm : CanMo
 
 /-! ### The claims -/
 
-/-- A move follows the rule of 2048 in every row or column it goes along: the tiles slide to the side
-of the move, equal neighbours merge starting at that side, and each tile merges at most once. After
-that exactly one new tile appears, in a cell that was empty, and nothing else changes. -/
+/-- When a move changes the board, every row (or every column, for a move up or down) becomes what
+the rule of 2048 says: the tiles slide to the side of the move, equal neighbours merge starting at
+that side, and no tile merges twice. Then exactly one new tile appears in a cell that was empty, and
+no other cell changes. -/
 theorem move_follows_the_rule {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     (hp : Playing s) (hm : CanMove s.board d) :
     ∃ slid, Slid d s.board slid ∧
@@ -58,8 +59,8 @@ theorem move_follows_the_rule {s : State} (h : Reachable s) (d : Dir) (r : Rolls
   · intro other ho hne
     rw [eb, cellAt_setCell hs.1 _ hc ho]; simp [hne]
 
-/-- A move that would change nothing, or a move while "Game over!" or "You win!" waits for an
-answer, leaves the whole game exactly as it was: no new tile, no points. -/
+/-- A move that would not change the board leaves the whole game exactly as it was: no new tile, no
+points. The same holds for every move while "Game over!" or "You win!" waits for an answer. -/
 theorem useless_move_changes_nothing {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     (hn : ¬ (Playing s ∧ CanMove s.board d)) : step s (.move d) r = s := by
   simp only [step, move]
@@ -72,7 +73,8 @@ theorem useless_move_changes_nothing {s : State} (h : Reachable s) (d : Dir) (r 
     have hc : slideBoard d s.board = s.board := Classical.byContradiction hc
     simp [hc]
 
-/-- A new tile is a 2 or a 4: of any ten random numbers in a row, nine give a 2 and one gives a 4. -/
+/-- Of any ten consecutive values of the random number that chooses the new tile, nine give a 2 and
+one gives a 4. -/
 theorem nine_of_ten_new_tiles_are_twos (n : Nat) :
     ((List.range 10).map fun i => newTile (n + i)).count 2 = 9 ∧
     ((List.range 10).map fun i => newTile (n + i)).count 4 = 1 := by
@@ -85,9 +87,9 @@ theorem nine_of_ten_new_tiles_are_twos (n : Nat) :
       ((List.range 10).map fun i => newTile (m + i)).count 4 = 1 := by decide
   exact all m hlt
 
-/-- Every empty cell can get the new tile, and all have the same share of the random numbers: with
-`n` empty cells after the tiles have moved, each of them belongs to exactly one remainder of the
-random number divided by `n`. -/
+/-- When a move changes the board, every cell that is empty after the tiles have moved can get the
+new tile, and none is preferred: with n empty cells, each belongs to exactly one of the n remainders
+the random number can have when it is divided by n. -/
 theorem every_empty_cell_has_an_equal_chance {s : State} (h : Reachable s) (d : Dir)
     (hp : Playing s) (hm : CanMove s.board d) {slid : Board} (hs : Slid d s.board slid)
     {cell : Nat × Nat} (hc : OnBoard cell) (h0 : cellAt slid cell = 0) :
@@ -120,8 +122,8 @@ theorem every_empty_cell_has_an_equal_chance {s : State} (h : Reachable s) (d : 
     have : cell = c := by rw [← hg', ← ek]; simp [hx]
     simp [this, hn]
 
-/-- Sliding and merging keep the sum of all tiles: after a move the sum is larger by exactly the new
-tile, 2 or 4. -/
+/-- Sliding and merging keep the sum of all tiles: when a move changes the board, the sum grows by
+exactly the number on the new tile. -/
 theorem move_keeps_the_sum {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     (hp : Playing s) (hm : CanMove s.board d) :
     tileSum (step s (.move d) r).board = tileSum s.board + newTile r.first.kind := by
@@ -130,7 +132,8 @@ theorem move_keeps_the_sum {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
   simp only [step, move_eq g hp hm, e]
   rw [tileSum_setCell (slideBoard_slid g.four d).1 _ hc h0, slideBoard_sum g.four]
 
-/-- A move adds to the score exactly the sum of the tiles it makes by merging. -/
+/-- When a move changes the board, the score grows by exactly the sum of the tiles that this move
+made by merging. -/
 theorem score_grows_by_the_merged_tiles {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     (hp : Playing s) (hm : CanMove s.board d) :
     (step s (.move d) r).score = s.score + (mergedOnBoard d s.board).sum := by
@@ -152,7 +155,8 @@ theorem best_never_falls (s : State) (a : Action) (r : Rolls) : s.best ≤ (step
       · exact Nat.le_refl _
       · exact Nat.le_max_left ..
 
-/-- A new game begins with score 0 and exactly two tiles, each a 2 or a 4; the best score stays. -/
+/-- A new game begins with score 0 and exactly two tiles, each a 2 or a 4 as the random numbers say,
+on an otherwise empty board. The best score stays. -/
 theorem new_game_has_two_tiles (s : State) (r : Rolls) :
     ∃ one two, OnBoard one ∧ OnBoard two ∧ one ≠ two ∧
       (step s .newGame r).score = 0 ∧ (step s .newGame r).best = s.best ∧
@@ -265,8 +269,8 @@ theorem movesLeft_iff {b : Board} (h : IsFourByFour b)
 theorem over_iff {s : State} (g : Good s) : s.over = true ↔ ∀ d, ¬ CanMove s.board d := by
   rw [← movesLeft_iff g.four g.some]; simp [State.over]
 
-/-- The highest tile of a game never gets lower by a move: where there was a tile, there is afterwards
-a tile at least as high somewhere on the board. -/
+/-- No move makes the highest tile lower: wherever a tile was before the move, there is afterwards a
+tile with the same or a higher number somewhere on the board. -/
 theorem tiles_never_get_lost {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     {cell : Nat × Nat} (hc : OnBoard cell) :
     ∃ new, OnBoard new ∧ cellAt s.board cell ≤ cellAt (step s (.move d) r).board new := by
@@ -368,8 +372,8 @@ theorem won_after {s : State} {d : Dir} (g : Good s) (hp : Playing s) (hm : CanM
   · rintro ⟨h1, h2, h3⟩
     exact ⟨⟨Or.inr ⟨2048, h2, Nat.le_refl _⟩, h1⟩, h3⟩
 
-/-- After "Keep going" the game goes on with the same tiles and the same score, moves work again, and
-"You win!" does not come back in this game, whatever moves follow. -/
+/-- After "Keep going" the game goes on with the same tiles, score and best score, and moves count
+again. "You win!" does not come back in this game, whatever moves follow. -/
 theorem keep_going_continues {s : State} (hw : s.won = true) (r : Rolls) :
     (step s .keepGoing r).board = s.board ∧ (step s .keepGoing r).score = s.score ∧
     (step s .keepGoing r).best = s.best ∧ Playing (step s .keepGoing r) ∧

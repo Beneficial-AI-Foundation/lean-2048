@@ -12,8 +12,9 @@ theorem handle_game (a : App) (i : Input) (now : Nat) (r : Rolls) :
   · left; rfl
   · rename_i action _; right; exact ⟨action, rfl⟩
 
-/-- Whatever the saved file contains and whatever keys, clicks and times follow, the game in the window
-is always one that the rules allow. So the other claims hold for it at every moment. -/
+/-- Whatever the saved file contains, and whatever keys, clicks, times and random numbers follow,
+the game in the app is always one that comes from opening that file or beginning a new game and then
+making allowed steps. -/
 theorem app_always_plays_by_the_rules (saved : String) (r : Rolls) (now : Nat)
     (reports : List (Input × Nat × Rolls)) :
     Reachable (App.run { game := start saved r, since := now } reports).game := by
@@ -32,7 +33,7 @@ theorem app_always_plays_by_the_rules (saved : String) (r : Rolls) (now : Nat)
 
 /-! ### Keys and buttons -/
 
-/-- The arrow keys and the keys W, A, S and D move the tiles in their direction, as long as Shift,
+/-- The arrow keys and the keys W, A, S and D make the move in their direction, as long as Shift,
 Control, Command or Alt is not held down. -/
 theorem arrow_keys_and_wasd_move (a : App) (now : Nat) (r : Rolls) {m : Nat} (hm : held m = false) :
     (∀ key ∈ ["Up", "w"], (a.handle (.key key m) now r).game = step a.game (.move .up) r) ∧
@@ -68,8 +69,8 @@ theorem not_both {b b' : Button} {x y : Int} (h : b.y + b.h ≤ b'.y ∨ b.x + b
     have h2 := of_decide_eq_true e
     omega
 
-/-- Every button does what it says: a click on "New Game" or "Try again" begins a new game, a click on
-"Keep going" goes on with this one. -/
+/-- A click on "New Game" or "Try again" begins a new game, and a click on "Keep going" goes on with
+this one. -/
 theorem buttons_do_what_they_say (a : App) (now : Nat) (r : Rolls) {b : Button}
     (hb : b ∈ buttons a.game (now - a.since)) {x y : Int} (hc : b.covers x y = true) :
     (b.label = "Keep going" ∧ (a.handle (.click x y) now r).game = step a.game .keepGoing r) ∨
@@ -105,7 +106,7 @@ theorem buttons_do_what_they_say (a : App) (now : Nat) (r : Rolls) {b : Button}
     · left; exact ⟨rfl, rfl⟩
     · right; exact ⟨.inr rfl, rfl⟩
 
-/-- A click beside the buttons does nothing. -/
+/-- A click that hits no button changes nothing. -/
 theorem clicks_beside_the_buttons_do_nothing (a : App) (now : Nat) (r : Rolls) {x y : Int}
     (hc : ∀ b ∈ buttons a.game (now - a.since), b.covers x y = false) :
     a.handle (.click x y) now r = a := by
@@ -113,8 +114,8 @@ theorem clicks_beside_the_buttons_do_nothing (a : App) (now : Nat) (r : Rolls) {
     rw [List.find?_eq_none]; intro b hb; simp [hc b hb]
   simp [App.handle, App.actionOf, find]
 
-/-- The buttons that can be clicked are the buttons on the screen: each has its text drawn in its
-middle. -/
+/-- Every button that can be clicked is in the picture, with its text in the middle of the area that
+reacts to clicks. -/
 theorem buttons_are_where_they_are_drawn (s : State) (t : Nat) {b : Button} (hb : b ∈ buttons s t) :
     ∃ y color, b.covers (b.x + b.w / 2) y = true ∧
       .text .button (b.x + b.w / 2) y 1800 .middle color [(true, b.label)] ∈ draw s t := by
@@ -200,7 +201,7 @@ theorem readNumbers_write (ns : List Nat) (h : ns ≠ []) : readNumbers (writeNu
         rw [List.mapM_cons, readNumber_digits, this]; rfl
       · simp
 
-/-- Closing and opening the app loses nothing: opening a saved game gives back the same tiles, the same
+/-- The text that the app saves holds the whole game: opening it gives back the same tiles, the same
 score, the same best score, and whether "Keep going" was pressed. -/
 theorem saved_game_comes_back {s : State} (h : Reachable s) (r : Rolls) :
     (start (save s) r).board = s.board ∧ (start (save s) r).score = s.score ∧

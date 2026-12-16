@@ -137,8 +137,8 @@ theorem glides_sum {b : Board} (h : IsFourByFour b) (d : Dir) {cell : Nat × Nat
     by_cases z0 : v0 = 0 <;> by_cases z1 : v1 = 0 <;> by_cases z2 : v2 = 0 <;> by_cases z3 : v3 = 0 <;>
     simp [h0, h1, h2, h3, z0, z1, z2, z3] <;> omega
 
-/-- During a move the tiles glide to the right places: the numbers of the tiles that arrive in a cell
-add up to the number this cell has after sliding and merging. -/
+/-- When a move changes the board, the tiles glide to the right cells: the numbers of the tiles that
+glide to a cell add up to the number this cell has after sliding and merging. -/
 theorem tiles_glide_to_where_they_belong {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     (hp : Playing s) (hm : CanMove s.board d) {slid : Board} (hs : Slid d s.board slid)
     {cell : Nat × Nat} (hc : OnBoard cell) :
@@ -247,8 +247,8 @@ theorem le_sum {l : List Nat} {x : Nat} (h : x ∈ l) : x ≤ l.sum := by
     · omega
     · have := ih h; omega
 
-/-- The animation of a move begins with the old picture: at the moment of the move every cell still
-shows the number it had before, and no tile has jumped. -/
+/-- The first picture after a move that changed the board shows every cell as it was before the
+move, so no tile jumps. -/
 theorem animation_begins_with_the_old_picture {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     (hp : Playing s) (hm : CanMove s.board d) {cell : Nat × Nat} (hc : OnBoard cell) :
     numbersIn cell (draw (step s (.move d) r) 0) =

@@ -172,8 +172,8 @@ theorem tiles_texts {L : Layer} (h : L ≠ .tile) (s : State) (t : Nat) : textsO
 
 /-! ### Scores and messages -/
 
-/-- The number on the screen under "SCORE" is the score, and the number under "BEST" is the best score,
-at every moment. -/
+/-- At every moment the picture shows the current score as the score and the current best score as
+the best score. -/
 theorem scores_are_shown (s : State) (t : Nat) :
     textsOf .score (draw s t) = [toString s.score] ∧ textsOf .best (draw s t) = [toString s.best] := by
   have m : ∀ L, L ≠ .message → L ≠ .button → textsOf L (messageShapes s t) = [] := fun L h1 h2 =>
@@ -206,8 +206,8 @@ theorem messages_shown (s : State) {t : Nat} (ht : messageStart < t) :
     · simp [h1, h2, scoreBox, textsOf, wholeText]
     · simp [h1, h2, scoreBox, textsOf]
 
-/-- "Game over!" is on the screen exactly when no direction would change the board. (The message fades
-in during the two seconds after the last move; the claim is about the time after that.) -/
+/-- The picture has the text "Game over!" exactly when no direction would change the board. The
+message fades in, so this is about the picture from two seconds after the last action on. -/
 theorem game_over_is_shown_exactly_when_no_move_is_left {s : State} (h : Reachable s) {t : Nat}
     (ht : finished ≤ t) :
     "Game over!" ∈ textsOf .message (draw s t) ↔ ∀ d, ¬ CanMove s.board d := by
@@ -216,9 +216,9 @@ theorem game_over_is_shown_exactly_when_no_move_is_left {s : State} (h : Reachab
   · simp [h1]
   · by_cases h2 : s.won = true <;> simp [h1, h2]
 
-/-- After a move, "You win!" is on the screen exactly when this move made a 2048 tile, the board had no
-2048 tile (or a higher one) before, and another move is still possible. If none is, "Game over!" is
-shown instead, as in the original game. -/
+/-- After a move that changed the board, the picture has the text "You win!" exactly when this move
+made a 2048 tile, no tile was 2048 or higher before, and another move is still possible. This is
+about the picture from two seconds after the move on. -/
 theorem win_is_shown_exactly_when_2048_is_first_made {s : State} (h : Reachable s) (d : Dir)
     (r : Rolls) (hp : Playing s) (hm : CanMove s.board d) {t : Nat} (ht : finished ≤ t) :
     "You win!" ∈ textsOf .message (draw (step s (.move d) r) t) ↔
@@ -230,8 +230,9 @@ theorem win_is_shown_exactly_when_2048_is_first_made {s : State} (h : Reachable 
   · simp [h1, State.won]
   · by_cases h2 : s'.won = true <;> simp [h1, h2]
 
-/-- The number that floats up from the score after a move is the points of this move: the sum of the
-tiles it made by merging. -/
+/-- For 0.6 seconds after a move that merged tiles, the picture has a plus sign and the points of
+this move: the sum of the tiles it made by merging. After a move without merging it has no such
+number. -/
 theorem points_float_up {s : State} (h : Reachable s) (d : Dir) (r : Rolls) (hp : Playing s)
     (hm : CanMove s.board d) {t : Nat} (ht : t < 600) :
     textsOf .gain (draw (step s (.move d) r) t) =
@@ -285,9 +286,8 @@ theorem numbersIn_resting {c c' : Nat × Nat} (h : OnBoard c) (h' : OnBoard c') 
 
 theorem allCells_nodup : allCells.Nodup := by decide
 
-/-- As soon as the tiles stand still (0.3 seconds after a move) the picture shows the board: each cell
-with a tile shows its number and nothing else, each empty cell shows no number, and there is no
-tile anywhere else. -/
+/-- From 0.3 seconds after the last action on, the picture shows exactly the board: a cell with a
+tile shows its number once, an empty cell shows no number, and there is no tile anywhere else. -/
 theorem picture_shows_the_board (s : State) {t : Nat} (ht : settled ≤ t) :
     (∀ cell, OnBoard cell → numbersIn cell (draw s t) =
       if cellAt s.board cell = 0 then [] else [toString (cellAt s.board cell)]) ∧
