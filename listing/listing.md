@@ -40,7 +40,8 @@ All 40 claims, in plain English next to the exact statement, are in the source c
 - The same random games are played in the original 2048 and in this app, and every step is compared. They include
   winning, "Keep going" and losing.
 - Saving is tested on the real disk: damaged files, two running copies and a full disk.
-- The window, the keys and the buttons are tried by hand and with screenshots.
+- On Linux and Windows the finished app is played in its window with key presses and clicks, and its pictures are compared
+  with the original. On the Mac, playing and saving are tested without the window.
 
 ## What is trusted
 
