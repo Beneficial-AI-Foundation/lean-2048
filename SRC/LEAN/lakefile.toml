@@ -1,0 +1,21 @@
+name = "lean2048"
+version = "0.1.0"
+defaultTargets = ["CODE", "SPEC", "PROOF"]
+
+# CODE: the program. SPEC: the definitions the claims are stated with. PROOF: the claims, proved.
+# SPEC/Challenge.lean and SPEC/Challenge/ belong to no library (see SPEC/README.md).
+
+[[lean_lib]]
+name = "CODE"
+roots = ["CODE.Main"]
+globs = ["CODE.+"]
+
+[[lean_lib]]
+name = "SPEC"
+roots = ["SPEC.Rules"]
+globs = ["SPEC.Rules"]
+
+[[lean_lib]]
+name = "PROOF"
+roots = ["PROOF.All"]
+globs = ["PROOF.+"]
