@@ -37,6 +37,38 @@ lean_object *lean2048_start(void);
 lean_object *lean2048_report(lean_object *text);
 lean_object *lean2048_headless(void);
 
+/* What --help prints. */
+static const char *const USAGE =
+  "Lean 2048 " VERSION ": the number puzzle 2048, with rules that are proved in Lean 4.\n"
+  "\n"
+  "Usage: lean-2048 [--help | -h | --version]   (Lean2048 in the Mac app, Lean2048.exe on Windows)\n"
+  "\n"
+  "Without an option the game opens in a window. Arrow keys, W A S D or H J K L move the tiles,\n"
+  "R starts a new game at once, F1 shows the version (on the Mac: the app menu). The game is saved\n"
+  "after every move.\n"
+  "\n"
+  "  --help      show this text\n"
+  "  --version   show the version\n"
+  "  --headless  play a script from standard input, without a window (for SRC/TEST)\n";
+
+/* Write a text for the command line. A Windows program with a window has no console of its own: it writes to the
+ * console it was started from, or shows the text in a message box if there is none. */
+static void say(FILE *stream, const char *text) {
+#if defined(_WIN32)
+  HANDLE handle = GetStdHandle(stream == stderr ? STD_ERROR_HANDLE : STD_OUTPUT_HANDLE);
+  if (handle == NULL || handle == INVALID_HANDLE_VALUE || GetFileType(handle) == FILE_TYPE_UNKNOWN) {
+    if (AttachConsole(ATTACH_PARENT_PROCESS) && freopen("CONOUT$", "w", stream)) {
+      fputs("\n", stream);
+    } else {
+      MessageBoxA(NULL, text, "Lean 2048", MB_OK | (stream == stderr ? MB_ICONERROR : MB_ICONINFORMATION));
+      return;
+    }
+  }
+#endif
+  fputs(text, stream);
+  fflush(stream);
+}
+
 static int fail(const char *what) {
   fprintf(stderr, "Lean 2048: %s\n", what);
 #if defined(_WIN32)
@@ -151,9 +183,36 @@ int main(int argc, char **argv) {
 #if defined(_WIN32)
   SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_SYSTEM_AWARE);
 #endif
-  if (argc == 2 && strcmp(argv[1], "--version") == 0) {
-    puts("Lean 2048 " VERSION);
+  /* At most one option. An older macOS adds -psn_... when the Finder starts an app. */
+  const char *option = NULL;
+  int options = 0;
+  for (int i = 1; i < argc; i++) {
+#if defined(__APPLE__)
+    if (strncmp(argv[i], "-psn_", 5) == 0) continue;
+#endif
+    if (options++ == 0) option = argv[i];
+  }
+  int headless = options == 1 && strcmp(option, "--headless") == 0;
+  if (options == 1 && (strcmp(option, "--help") == 0 || strcmp(option, "-h") == 0
+#if defined(_WIN32)
+                       || strcmp(option, "/?") == 0
+#endif
+                       )) {
+    say(stdout, USAGE);
     return 0;
+  }
+  if (options == 1 && strcmp(option, "--version") == 0) {
+    say(stdout, "Lean 2048 " VERSION "\n");
+    return 0;
+  }
+  if (options > 0 && !headless) {
+    char text[2048];
+    if (options == 1)
+      snprintf(text, sizeof text, "Lean 2048: unknown option \"%s\"\n\n%s", option, USAGE);
+    else
+      snprintf(text, sizeof text, "Lean 2048: give at most one option\n\n%s", USAGE);
+    say(stderr, text);
+    return 2;
   }
   lean_initialize_runtime_module();
   lean_object *ready = initialize_lean2048_CODE_Main(1);
@@ -164,7 +223,7 @@ int main(int argc, char **argv) {
   lean_dec_ref(ready);
   lean_io_mark_end_initialization();
   lean_init_task_manager();
-  if (argc == 2 && strcmp(argv[1], "--headless") == 0) {
+  if (headless) {
     lean_object *done = lean2048_headless();
     int ok = lean_io_result_is_ok(done);
     if (!ok) lean_io_result_show_error(done);
