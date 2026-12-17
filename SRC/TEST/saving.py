@@ -154,7 +154,8 @@ def main():
             message = app.close()
             check("the old game is still there", file.read_text() == GAME)
             check("the app says that it could not save", "could not be saved" in message)
-            check("and leaves no half-written file", sorted(os.listdir(folder)) == ["filler", "game.txt"])
+            there = sorted(set(os.listdir(folder)) - {".fseventsd"})  # macOS adds this folder to every disk
+            check("and leaves no half-written file", there == ["filler", "game.txt"])
         finally:
             (folder / "filler").unlink(missing_ok=True)
     else:
