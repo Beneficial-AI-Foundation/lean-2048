@@ -27,7 +27,7 @@ After a lost game a new one begins, as in the original. The saved game is a smal
 | Mac | `~/Library/Application Support/Lean 2048` |
 | Windows | `%APPDATA%\Lean 2048` |
 
-Delete the folder to remove the saved game. A file that the app cannot read is kept next to it as game.bad. The app does
+Delete the folder to remove the saved game. A file that the app cannot read is kept next to it as game.bad (or game-2.bad and so on). The app does
 not use the network: nothing is sent anywhere.
 
 | The start | You win | Game over |

@@ -66,7 +66,7 @@ network only. Until both marks are gone, read "proved" on this page as "checked 
 Not proved, but trusted: the colours, what is drawn on top of what, and how new and merged tiles grow; turning the
 picture into drawing commands and reading what the window reports; the window itself (made with Tcl/Tk); keyboard and
 mouse; the clock; the random numbers of the operating system (the proofs show that every cell and every tile size gets
-its fair share of the numbers' values, not that the numbers are random); when the app saves the game, and reading and
+its fair share of the numbers' values, not that the numbers are random); when the app saves the game, the line about saving that the window shows above the board, and reading and
 writing the file on the disk; the Lean proof checker, the compiler and the operating system. Also trusted: that each of
 the 40 statements says what its plain-English text says.
 
@@ -96,7 +96,7 @@ Before you install, compare the SHA-256 of the file with the one on this page.
 Lean 2048 keeps your game and your best score in a small text file named game.txt: on Linux in ~/.local/share/lean-2048
 (or $XDG_DATA_HOME/lean-2048), on the Mac in ~/Library/Application Support/Lean 2048, on Windows in %APPDATA%\Lean 2048.
 The app does not use the network: nothing is sent anywhere. Delete the folder to remove the saved game. A file the app
-cannot read is kept next to it as game.bad.
+cannot read is kept next to it as game.bad (or game-2.bad and so on).
 
 ## What's new in 0.1.0
 
