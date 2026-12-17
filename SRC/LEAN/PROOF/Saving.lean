@@ -54,9 +54,10 @@ theorem start_best (saved : String) (r : Rolls) : (start saved r).best = savedBe
 theorem good_best {s : State} (g : Good s) (b : Nat) : Good { s with best := max s.best b } :=
   ⟨g.four, g.cells, g.some, Nat.le_trans g.best (Nat.le_max_left ..), g.keep⟩
 
-/-- The app saves the whole game: the next time it is opened, the tiles and the score are the same, and
-so is whether "Keep going" was pressed. Spaces or empty lines behind the saved text do no harm. (For the
-best score, see the next claim; a lost game is not opened again.) -/
+/-- The text that the app saves holds the game: when the app starts from this text, the tiles and the score are
+the same, and so is whether "Keep going" was pressed. Spaces or empty lines behind the text do no harm. (For the
+best score, see the next claim; a lost game is not opened again. This is about the text: when the app saves, and
+writing and reading the file, are not part of the proof.) -/
 theorem saved_game_comes_back {s : State} (h : Reachable s) (hover : s.over = false) (old : String)
     {spaces : String} (hs : ∀ c ∈ spaces.toList, c.isWhitespace = true) (r : Rolls) :
     (start (saveOver old s ++ spaces) r).board = s.board ∧
@@ -68,8 +69,10 @@ theorem saved_game_comes_back {s : State} (h : Reachable s) (hover : s.over = fa
   rw [he]
   simp [ho]
 
-/-- Saving never lowers the best score in the file: it becomes the larger one of the best score in the
-app and the best score that was in the file before, for example from a second window of the app. -/
+/-- The text that the app saves never has a lower best score than the text it was made to replace: its best score is
+the larger one of the best score in the app and the best score that the app finds in the old text, for example from
+a second window of the app. (This is about the two texts: reading the old one from the file and writing the new one,
+also when two windows save at the same moment, are not part of the proof.) -/
 theorem saving_keeps_the_higher_best_score {s : State} (h : Reachable s) (old : String)
     {spaces : String} (hs : ∀ c ∈ spaces.toList, c.isWhitespace = true) (r : Rolls) :
     (start (saveOver old s ++ spaces) r).best = max s.best (start old r).best := by
@@ -89,8 +92,10 @@ theorem lost_game_is_not_opened_again {s : State} (h : Reachable s) (hover : s.o
   simp only [ho, ite_true]
   exact ⟨rfl, rfl, rfl⟩
 
-/-- A damaged file does not cost the best score: if the saved text cannot be opened as a game, but
-begins with 2048, a format number and a best score, the new game starts with this best score. -/
+/-- Damage behind the best score does not cost the best score: if the saved text cannot be opened as a game, but
+still begins with 2048, a format number (or anything else without a space) and a best score as the app writes it,
+each followed by one space, the new game starts with this best score. (With other damage it can be lost. This is
+about the text that the app has read from the file; reading it is not part of the proof.) -/
 theorem best_score_survives_a_damaged_file (format rest : List Char) (best : Nat) (r : Rolls)
     (hf : ∀ c ∈ format, c ≠ ' ') {saved : String}
     (e : saved = String.ofList ("2048 ".toList ++ format ++ ' ' :: (Nat.toDigits 10 best ++ ' ' :: rest)))

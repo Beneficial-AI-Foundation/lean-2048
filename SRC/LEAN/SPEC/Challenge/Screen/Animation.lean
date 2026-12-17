@@ -2,12 +2,15 @@ import Challenge.Definitions.Rules
 
 namespace Lean2048
 
-/-- The first picture after a move that changed the board shows every cell as it was before the
-move, so no tile jumps. -/
+/-- The first picture after a move that changed the board shows in every cell the number that was there before the
+move, and no number in a cell that was empty. So if the tiles had stopped before the move (0.3 seconds after the
+action before it), every cell shows the same number just before and just after the move. (If they were still moving,
+the picture can jump.) -/
 theorem animation_begins_with_the_old_picture {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     (hp : Playing s) (hm : CanMove s.board d) {cell : Nat × Nat} (hc : OnBoard cell) :
     numbersIn cell (draw (step s (.move d) r) 0) =
-      if cellAt s.board cell = 0 then [] else [toString (cellAt s.board cell)] := sorry
+      (if cellAt s.board cell = 0 then [] else [toString (cellAt s.board cell)]) ∧
+    ∀ t, settled ≤ t → numbersIn cell (draw (step s (.move d) r) 0) = numbersIn cell (draw s t) := sorry
 
 /-- When a move changes the board, every tile glides exactly once, from its own cell and with its own
 number; nothing glides from an empty cell. -/
