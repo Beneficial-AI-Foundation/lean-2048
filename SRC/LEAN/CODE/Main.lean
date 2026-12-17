@@ -113,8 +113,9 @@ def writeSaved (s : State) (known : Option String := none) : IO Unit := do
     keepNext.set false
     notice.set (kept.map fun name => s!"The saved game could not be opened. It was kept as {name}.")
   catch e =>
-    IO.eprintln s!"Lean 2048: the game could not be saved: {e}"
     notice.set (some "This game cannot be saved at the moment: its moves are not kept.")
+    -- On Windows a program started without a console has no error output, and writing to it fails.
+    let _ ← (IO.eprintln s!"Lean 2048: the game could not be saved: {e}").toBaseIO
 
 /-- Open the saved game, or begin a new one. A game that did not come from the file is saved at once, so that it comes
 back when the app is opened the next time; it is saved over the very text that was read, so that a file that could not
