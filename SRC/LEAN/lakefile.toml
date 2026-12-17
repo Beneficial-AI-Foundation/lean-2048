@@ -1,5 +1,5 @@
 name = "lean2048"
-version = "0.1.0"
+version = "0.1.1"
 defaultTargets = ["CODE", "SPEC", "PROOF"]
 
 # CODE: the program. SPEC: the definitions the claims are stated with. PROOF: the claims, proved.

@@ -1,7 +1,7 @@
 # Lean 2048: texts for the app page
 
 **Name:** Lean 2048
-**Version:** 0.1.0
+**Version:** 0.1.1
 **Category:** Games
 **Licence:** MIT
 **Author:** Armin Vrevic. The downloads are built by VeriLib: the Mac app is signed with the Developer ID of Improve the
@@ -97,6 +97,12 @@ Lean 2048 keeps your game and your best score in a small text file named game.tx
 (or $XDG_DATA_HOME/lean-2048), on the Mac in ~/Library/Application Support/Lean 2048, on Windows in %APPDATA%\Lean 2048.
 The app does not use the network: nothing is sent anywhere. Delete the folder to remove the saved game. A file the app
 cannot read is kept next to it as game.bad (or game-2.bad and so on).
+
+## What's new in 0.1.1
+
+A new game is saved at once. The window says when a game cannot be saved, or when a saved game could not be opened and
+was kept as game.bad. --help and --version answer in the terminal, and unknown options are refused. Four claims now say
+exactly what is proved.
 
 ## What's new in 0.1.0
 
