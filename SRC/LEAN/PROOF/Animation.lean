@@ -305,9 +305,8 @@ theorem glide_stop {b : Board} (h : IsFourByFour b) (d : Dir) {x : Glide} (hx : 
   have hv : x.value = cellAt b (place d i k) := by rw [e]
   omega
 
-/-- The first picture after a move that changed the board shows every cell as it was before the
-move, so no tile jumps. -/
-theorem animation_begins_with_the_old_picture {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
+/-- The first picture after a move shows in every cell the number that was there before the move. -/
+theorem first_picture {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
     (hp : Playing s) (hm : CanMove s.board d) {cell : Nat × Nat} (hc : OnBoard cell) :
     numbersIn cell (draw (step s (.move d) r) 0) =
       if cellAt s.board cell = 0 then [] else [toString (cellAt s.board cell)] := by
@@ -406,6 +405,18 @@ theorem animation_begins_with_the_old_picture {s : State} (h : Reachable s) (d :
       · rw [only x hxm e] at hxs
         exact absurd (beq_iff_eq.mp hxs).symm hne
       · simp [e]
+
+/-- The first picture after a move that changed the board shows in every cell the number that was there before the
+move, and no number in a cell that was empty. So if the tiles had stopped before the move (0.3 seconds after the
+action before it), every cell shows the same number just before and just after the move. (If they were still moving,
+the picture can jump.) -/
+theorem animation_begins_with_the_old_picture {s : State} (h : Reachable s) (d : Dir) (r : Rolls)
+    (hp : Playing s) (hm : CanMove s.board d) {cell : Nat × Nat} (hc : OnBoard cell) :
+    numbersIn cell (draw (step s (.move d) r) 0) =
+      (if cellAt s.board cell = 0 then [] else [toString (cellAt s.board cell)]) ∧
+    ∀ t, settled ≤ t → numbersIn cell (draw (step s (.move d) r) 0) = numbersIn cell (draw s t) := by
+  have first := first_picture h d r hp hm hc
+  exact ⟨first, fun t ht => first.trans ((picture_shows_the_board s ht).1 cell hc).symm⟩
 
 /-! ### The pictures in between -/
 

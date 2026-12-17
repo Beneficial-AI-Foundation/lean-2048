@@ -36,10 +36,10 @@ A computer has checked a mathematical proof of each of these, for every game and
   every moment it shows the score and the best score, each under its own label. (This is the picture as the game's code
   describes it; how it is drawn in the window is listed under "What is trusted".)
 - Each key and button does what it says. Other keys, clicks beside the buttons and time passing change nothing.
-- Saving and opening: the game the app saves holds the tiles, the score and whether you chose "Keep going", and these
-  come back unchanged when it is opened again. The best score saved is the higher of yours and the one already in the
-  file (for example from a second window). A lost game is not opened again: a new one begins and keeps the best score.
-  (When the app saves, and writing the file to the disk, are trusted, see below.)
+- Saving and opening: the text the app saves holds the tiles, the score and whether you chose "Keep going", and these
+  come back unchanged when the app starts from this text. Its best score is the higher of yours and the one in the old
+  text that it replaces (for example from a second window). From the text of a lost game a new game begins and keeps
+  the best score. (When the app saves, and reading and writing the file on the disk, are trusted, see below.)
 
 All 40 claims (the certificate calls them specifications; each is a theorem in Lean), in plain English next to the exact
 statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
