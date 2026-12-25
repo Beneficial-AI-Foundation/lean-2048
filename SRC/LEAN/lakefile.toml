@@ -2,8 +2,16 @@ name = "lean2048"
 version = "1.0.0"
 defaultTargets = ["CODE", "SPEC", "PROOF"]
 
-# CODE: the program. SPEC: the definitions the claims are stated with. PROOF: the claims, proved.
+# CODE: the game. Window: its window on Linux, drawn by lean-gtk, with the proofs about it. SPEC: the definitions the
+# claims are stated with. PROOF: the claims about the game, proved.
 # SPEC/Challenge.lean and SPEC/Challenge/ belong to no library (see SPEC/README.md).
+
+# lean-gtk, a GUI toolkit written in Lean, at one exact commit: its tag v1.0.0-rc1. Only Window needs it. The builds for
+# Mac and Windows have no lean-gtk and leave Window out (../PACKAGE/package.py).
+[[require]]
+name = "lean-gtk"
+git = "https://github.com/Beneficial-AI-Foundation/lean-gtk"
+rev = "cbd1e9e317af28809b3c39671e57aa37ce20b222"
 
 [[lean_lib]]
 name = "CODE"
@@ -19,3 +27,18 @@ globs = ["SPEC.Rules"]
 name = "PROOF"
 roots = ["PROOF.All"]
 globs = ["PROOF.+"]
+
+[[lean_lib]]
+name = "Window"
+roots = ["Window.Main", "Window.Proof.Picture", "Window.Proof.Program"]
+globs = ["Window.+"]
+
+[[lean_exe]]
+name = "lean-2048"
+srcDir = "apps"
+root = "Lean2048"
+
+[[lean_exe]]
+name = "picture-test"
+srcDir = "test"
+root = "Picture"

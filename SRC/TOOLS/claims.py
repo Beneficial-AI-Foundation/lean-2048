@@ -3,15 +3,17 @@
 
     python3 SRC/TOOLS/claims.py write              write SRC/LEAN/SPEC/Challenge.lean and SPEC/Challenge/
     python3 SRC/TOOLS/claims.py check              fail if those files are not up to date
-    python3 SRC/TOOLS/claims.py axioms <lake>      fail unless every claim is proved with the three usual
-                                                   axioms only (run after `lake build`)
+    python3 SRC/TOOLS/claims.py axioms <lake> [<packages>]
+                                                   fail unless every claim about the game is proved with the
+                                                   three usual axioms only (run after `lake build`)
     python3 SRC/TOOLS/claims.py window <lake> [<packages>]
                                                    the same for the claims about the window drawn by lean-gtk
-                                                   (run after `lake build` in SRC/GUI); <packages> is Lake's
-                                                   --packages file, if the build used one
+                                                   (run after `lake build Window`)
+    <packages> is Lake's --packages file, if the build used one.
 
 The Challenge states every claim with `sorry` in place of its proof, next to copies of the definitions it
-uses, so that a checker can compare it with the proofs. The statements and texts are copied from PROOF/.
+uses, so that a checker can compare it with the proofs. The statements and texts are copied from PROOF/ and
+Window/Proof/.
 """
 import re
 import subprocess
@@ -20,7 +22,6 @@ import tempfile
 from pathlib import Path
 
 LEAN = Path(__file__).resolve().parents[2] / "SRC" / "LEAN"
-GUI = LEAN.parent / "GUI"
 
 # Topic of the Challenge: (file with the proofs, claims).
 CLAIMS = {
@@ -49,21 +50,27 @@ CLAIMS = {
 }
 NAMES = [name for _, names in CLAIMS.values() for name in names]
 
-# The claims about the window drawn by lean-gtk (SRC/GUI): (file with the proofs, claims). Their Challenge uses the
-# definitions of the app and of lean-gtk themselves instead of copies.
-WINDOW = [
-    ("Picture", ["picture_is_the_drawing_of_the_state", "picture_covers_the_window",
+# The same for the claims about the window drawn by lean-gtk.
+WINDOW = {
+    "Window/Picture": ("Picture", ["picture_is_the_drawing_of_the_state", "picture_covers_the_window",
                  "tiles_have_the_colour_of_their_number"]),
-    ("Program", ["click_on_a_button_works", "arrow_keys_work", "every_change_is_saved",
+    "Window/Keys_clicks_and_saving": ("Program", ["click_on_a_button_works", "arrow_keys_work", "every_change_is_saved",
                  "program_only_asks_for_random_numbers_and_saving", "window_always_plays_by_the_rules"]),
-]
-WINDOW_NAMES = [name for _, names in WINDOW for name in names]
+}
+WINDOW_NAMES = [name for _, names in WINDOW.values() for name in names]
 
-# Definitions the claims use: copied whole, these files contain no theorems.
+# Definitions the claims use: copied whole, these files contain no theorems. Imports of lean-gtk stay as they are.
 DEFINITIONS = {"Game": "CODE/Game.lean", "Draw": "CODE/Draw.lean", "App": "CODE/App.lean",
-               "Rules": "SPEC/Rules.lean"}
-IMPORTS = {"CODE.Game": "Challenge.Definitions.Game", "CODE.Draw": "Challenge.Definitions.Draw",
-           "CODE.App": "Challenge.Definitions.App"}
+               "Rules": "SPEC/Rules.lean", "WindowPaint": "Window/Paint.lean", "WindowApp": "Window/App.lean",
+               "WindowRules": "Window/Rules.lean"}
+IMPORTS = {path.removesuffix(".lean").replace("/", "."): "Challenge.Definitions." + name
+           for name, path in DEFINITIONS.items()}
+
+
+def imported(module):
+    if not module.startswith("LeanGtk.") and module not in IMPORTS:
+        sys.exit(f"the definitions of the claims must not import {module}")
+    return IMPORTS.get(module, module)
 
 
 def statement(source, name):
@@ -85,25 +92,22 @@ def files():
         text = (LEAN / path).read_text(encoding="utf-8")
         if re.search(r"^(private |protected )?(theorem|lemma|example|axiom)\b", text, re.M):
             sys.exit(f"{path} must contain definitions only")
-        text = re.sub(r"^import (\S+)$", lambda m: "import " + IMPORTS[m.group(1)], text, flags=re.M)
+        text = re.sub(r"^import (\S+)$", lambda m: "import " + imported(m.group(1)), text, flags=re.M)
         made[f"Challenge/Definitions/{name}.lean"] = text
     for topic, (proofs, names) in CLAIMS.items():
         source = (LEAN / "PROOF" / f"{proofs}.lean").read_text(encoding="utf-8")
         made[f"Challenge/{topic}.lean"] = (
             "import Challenge.Definitions.Rules\n\nnamespace Lean2048\n\n"
             + "\n".join(statement(source, name) for name in names) + "\nend Lean2048\n")
-    made["Challenge.lean"] = "".join(f"import Challenge.{t.replace('/', '.')}\n" for t in CLAIMS)
+    for topic, (proofs, names) in WINDOW.items():
+        source = (LEAN / "Window" / "Proof" / f"{proofs}.lean").read_text(encoding="utf-8")
+        stated = "\n".join(statement(source, name) for name in names)
+        made[f"Challenge/{topic}.lean"] = (
+            "import Challenge.Definitions.WindowRules\n\nnamespace Lean2048.Window\n\nopen LeanGtk\n\n"
+            + ("variable {lim : Limits}\n\n" if "lim}" in stated or " lim" in stated else "")
+            + stated + "\nend Lean2048.Window\n")
+    made["Challenge.lean"] = "".join(f"import Challenge.{t.replace('/', '.')}\n" for t in [*CLAIMS, *WINDOW])
     return made
-
-
-def window_file():
-    """The Challenge of the window: one file, next to the package of the window."""
-    if re.search(r"^(private |protected )?(theorem|lemma|example|axiom)\b",
-                 (GUI / "Window" / "Rules.lean").read_text(encoding="utf-8"), re.M):
-        sys.exit("Window/Rules.lean must contain definitions only")
-    return ("import Window.Rules\n\nnamespace Lean2048.Window\n\nopen LeanGtk\n\nvariable {lim : Limits}\n\n"
-            + "\n".join(statement((GUI / "Window" / "Proof" / f"{proofs}.lean").read_text(encoding="utf-8"), name)
-                        for proofs, names in WINDOW for name in names) + "\nend Lean2048.Window\n")
 
 
 def write():
@@ -116,8 +120,7 @@ def write():
         path = folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
-    (GUI / "Challenge.lean").write_text(window_file(), encoding="utf-8", newline="\n")
-    print(f"wrote {len(made) + 1} files, {len(NAMES)} claims and {len(WINDOW_NAMES)} about the window")
+    print(f"wrote {len(made)} files, {len(NAMES)} claims and {len(WINDOW_NAMES)} about the window")
 
 
 def check():
@@ -127,15 +130,12 @@ def check():
     wrong = sorted(there ^ made.keys()) + [
         n for n, t in made.items()
         if n in there and (folder / n).read_text(encoding="utf-8") != t]
-    challenge = GUI / "Challenge.lean"
-    if not challenge.exists() or challenge.read_text(encoding="utf-8") != window_file():
-        wrong.append("SRC/GUI/Challenge.lean")
     if wrong:
         sys.exit("not up to date, run claims.py write: " + ", ".join(wrong))
     print(f"Challenge up to date, {len(NAMES)} claims and {len(WINDOW_NAMES)} about the window")
 
 
-def axioms(lake, package, files, module, prefix, names, options=()):
+def axioms(lake, files, module, prefix, names, options):
     for path in files:
         bad = re.search(r"\b(sorry|native_decide|bv_decide|partial|unsafe|implemented_by|csimp|extern|axiom)\b",
                         path.read_text(encoding="utf-8"))
@@ -145,7 +145,7 @@ def axioms(lake, package, files, module, prefix, names, options=()):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "Axioms.lean"
         path.write_text(text, encoding="utf-8")
-        run = subprocess.run([lake, *options, "env", "lean", str(path)], cwd=package, capture_output=True, text=True,
+        run = subprocess.run([lake, *options, "env", "lean", str(path)], cwd=LEAN, capture_output=True, text=True,
                              encoding="utf-8")
     out = run.stdout + run.stderr
     found = re.findall(r"'" + re.escape(prefix)
@@ -165,12 +165,14 @@ if __name__ == "__main__":
         write()
     elif command == "check":
         check()
-    elif command == "axioms" and len(sys.argv) == 3:
-        axioms(sys.argv[2], LEAN, sorted(LEAN.glob("CODE/*.lean")) + sorted(LEAN.glob("PROOF/*.lean"))
-               + [LEAN / "SPEC/Rules.lean"], "import PROOF.All\n", "Lean2048", NAMES)
-    elif command == "window" and len(sys.argv) in (3, 4):
-        axioms(sys.argv[2], GUI, sorted(GUI.glob("Window/**/*.lean")) + sorted(GUI.glob("apps/*.lean")),
-               "import Window.Proof.Picture\nimport Window.Proof.Program\n", "Lean2048.Window", WINDOW_NAMES,
-               [f"--packages={Path(path).resolve()}" for path in sys.argv[3:]])
+    elif command in ("axioms", "window") and len(sys.argv) in (3, 4):
+        options = [f"--packages={Path(path).resolve()}" for path in sys.argv[3:]]
+        if command == "axioms":
+            axioms(sys.argv[2], sorted(LEAN.glob("CODE/*.lean")) + sorted(LEAN.glob("PROOF/*.lean"))
+                   + [LEAN / "SPEC/Rules.lean"], "import PROOF.All\n", "Lean2048", NAMES, options)
+        else:
+            axioms(sys.argv[2], sorted(LEAN.glob("Window/**/*.lean")) + sorted(LEAN.glob("apps/*.lean")),
+                   "import Window.Proof.Picture\nimport Window.Proof.Program\n", "Lean2048.Window", WINDOW_NAMES,
+                   options)
     else:
         sys.exit(__doc__)

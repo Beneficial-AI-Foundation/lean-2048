@@ -20,9 +20,9 @@ unpack() {  # name, file, sha256
     rm -rf "${work:?}/$1"; mkdir -p "$work/$1"
     tar -xf "$path" -C "$work/$1" --strip-components=1
 }
-# The commit is the one in SRC/GUI/lakefile.toml.
+# The commit is the one in SRC/LEAN/lakefile.toml.
 commit=cbd1e9e317af28809b3c39671e57aa37ce20b222
-grep -q "$commit" "$root/SRC/GUI/lakefile.toml" || { echo "SRC/GUI/lakefile.toml names another lean-gtk" >&2; exit 1; }
+grep -q "$commit" "$root/SRC/LEAN/lakefile.toml" || { echo "SRC/LEAN/lakefile.toml names another lean-gtk" >&2; exit 1; }
 unpack lean-gtk lean-gtk-$commit.tar.gz 9531aa0cc157b79cd317c2f20d0cfc9c8b9af8079c3b406de5a0f13e17d3b6a5
 
 python3 "$here/package.py" --toolchain "$lean" --gtk "$work/lean-gtk" --out "$out/Lean2048-linux-x86_64.tar.gz"

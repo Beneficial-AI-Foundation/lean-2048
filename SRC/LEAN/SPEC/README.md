@@ -3,8 +3,9 @@
 `Rules.lean` holds the words the claims are written with: the rule of 2048 for one line, what can be reached by
 playing, and what can be read in the picture. It is written separately from the game, so that the two can be compared.
 
-`Challenge.lean` and the folder `Challenge` hold the 40 claims without their proofs (`sorry` stands in their place), for
-a checker that compares them with the proved ones in `../PROOF`. They are written by `../../TOOLS/claims.py`; nothing in
+`Challenge.lean` and the folder `Challenge` hold all claims without their proofs (`sorry` stands in their place), for a
+checker that compares them with the proved ones: 40 about the game (`../PROOF`) and, in `Challenge/Window`, eight about
+the window on Linux (`../Window/Proof`). They are written by `../../TOOLS/claims.py`; nothing in
 the app uses them.
 
 Left out on purpose: that the same game, action and random numbers always give the same result. In Lean this is true of

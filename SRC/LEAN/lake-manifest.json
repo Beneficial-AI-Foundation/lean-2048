@@ -1,7 +1,20 @@
 {
  "version": "1.2.0",
  "packagesDir": ".lake/packages",
- "packages": [],
+ "packages": [
+  {
+   "url": "https://github.com/Beneficial-AI-Foundation/lean-gtk",
+   "type": "git",
+   "subDir": null,
+   "scope": "",
+   "rev": "cbd1e9e317af28809b3c39671e57aa37ce20b222",
+   "name": "\u00ablean-gtk\u00bb",
+   "manifestFile": "lake-manifest.json",
+   "inputRev": "cbd1e9e317af28809b3c39671e57aa37ce20b222",
+   "inherited": false,
+   "configFile": "lakefile.lean"
+  }
+ ],
  "name": "lean2048",
  "lakeDir": ".lake"
 }
