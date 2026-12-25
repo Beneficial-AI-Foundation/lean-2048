@@ -41,7 +41,7 @@ A computer has checked a mathematical proof of each of these, for every game and
   text that it replaces (for example from a second window). From the text of a lost game a new game begins and keeps
   the best score. (When the app saves, and reading and writing the file on the disk, are trusted, see below.)
 
-All 40 claims (the certificate calls them specifications; each is a theorem in Lean), in plain English next to the exact
+All claims (the certificate calls them specifications; each is a theorem in Lean), in plain English next to the exact
 statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
 (https://github.com/Beneficial-AI-Foundation/lean-2048/tree/main/SRC/LEAN/SPEC/Challenge) and on the certificate.
 
@@ -58,11 +58,10 @@ statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
   numbers and for saving.
 - Whatever lean-gtk reports and in whatever order, the game only reaches states that a player can get to by the rules.
 
-These eight are not on the certificate, which is about the game for all three systems. Lean checks them each time the
-Linux app is built. They are in `SRC/GUI/Challenge.lean` in the source code. On Mac and Windows the window is still made
-with Tcl/Tk, and nothing is proved about it.
+These eight are on the certificate too, under "Window". They are only about the Linux app: on Mac and Windows the window
+is still made with Tcl/Tk, and nothing is proved about it.
 
-Certificate: VeriLib's certificate for this version lists the 40 claims, and Lean has checked all 40. VeriLib still
+Certificate: VeriLib's certificate for this version lists the 48 claims, and Lean has checked all 48. VeriLib still
 marks the certificate "Not yet certified" and "Not yet anchored on Ethereum mainnet": its record is on the Sepolia test
 network only. Until both marks are gone, read "proved" on this page as "checked by Lean, certificate not yet complete".
 

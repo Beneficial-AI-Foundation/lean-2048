@@ -11,3 +11,5 @@ import Challenge.Screen.Time
 import Challenge.App.Keys_and_buttons
 import Challenge.App.Saving
 import Challenge.App.Running
+import Challenge.Window.Picture
+import Challenge.Window.Keys_clicks_and_saving

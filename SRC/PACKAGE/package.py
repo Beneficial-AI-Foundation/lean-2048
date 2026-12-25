@@ -3,8 +3,8 @@
 
     python3 SRC/PACKAGE/package.py --toolchain LEAN --out FILE (--gtk GTK | --tcltk TCLTK) [--compat DIR] [--sysroot DIR]
 
-LEAN is the Lean toolchain. The window on Linux is SRC/GUI: GTK is the source folder of lean-gtk at the commit in
-SRC/GUI/lakefile.toml. The window on macOS and Windows is SRC/NATIVE: TCLTK is an install of Tcl/Tk 9.0.4 with its
+LEAN is the Lean toolchain. The window on Linux is SRC/LEAN/Window: GTK is the source folder of lean-gtk at the commit in
+SRC/LEAN/lakefile.toml. The window on macOS and Windows is SRC/NATIVE: TCLTK is an install of Tcl/Tk 9.0.4 with its
 licence texts in TCLTK/licenses.
 macOS also needs --compat: libgmp.a and libuv.a for macOS 14, with licence texts in licenses/.
 Windows also needs --sysroot: the MSYS2 CLANG64 folder with the C headers.
@@ -30,7 +30,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEAN = ROOT / "SRC" / "LEAN"
 NATIVE = ROOT / "SRC" / "NATIVE"
-GUI = ROOT / "SRC" / "GUI"
 BUILD = ROOT / "build"
 SYSTEM = {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux")
 MODULES = ["Game", "Draw", "App", "Main"]
@@ -55,33 +54,42 @@ def version():
         (NATIVE / "window.c", r'#define VERSION "([^"]+)"'),
         (NATIVE / "window.rc", r'"ProductVersion", "([^"]+)"'),
         (LEAN / "lakefile.toml", r'(?m)^version = "([^"]+)"'),
-        (GUI / "lakefile.toml", r'(?m)^version = "([^"]+)"'),
-        (GUI / "Window/App.lean", r'def version : String := "([^"]+)"')]}
+        (LEAN / "Window/App.lean", r'def version : String := "([^"]+)"')]}
     if len(found) != 1:
         sys.exit(f"different versions: {sorted(found)}")
     return found.pop()
 
 
-def check_proofs(toolchain):
+def packages_file(gtk):
+    """Tells Lake where lean-gtk is, so that it does not ask the network. Without lean-gtk (macOS and Windows) it is an
+    empty package: nothing that is built there uses it, and Lake stops if something does."""
+    if not gtk:
+        gtk = BUILD / "no-lean-gtk"
+        gtk.mkdir()
+        (gtk / "lakefile.toml").write_text('name = "lean-gtk"\n', encoding="utf-8")
+    path = BUILD / "packages.json"
+    path.write_text(json.dumps({"version": "1.2.0", "packages": [{
+        "type": "path", "name": "«lean-gtk»", "scope": "", "inherited": False, "dir": str(gtk),
+        "configFile": "lakefile.lean" if (gtk / "lakefile.lean").exists() else "lakefile.toml",
+        "manifestFile": "lake-manifest.json"}]}, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def check_proofs(toolchain, packages):
     lake = toolchain / "bin" / ("lake.exe" if SYSTEM == "windows" else "lake")
     environment = dict(os.environ, PATH=str(toolchain / "bin") + os.pathsep + os.environ["PATH"])
-    run(lake, "build", cwd=LEAN, env=environment)
-    for arguments in (["check"], ["axioms", lake]):
+    run(lake, f"--packages={packages}", "build", cwd=LEAN, env=environment)
+    for arguments in (["check"], ["axioms", lake, packages]):
         run(sys.executable, ROOT / "SRC/TOOLS/claims.py", *arguments, env=environment)
     return lake, environment
 
 
-def build_window(options, lake, environment, program):
-    """The program with the window on lean-gtk, its proofs, and a test of its pictures. lean-gtk comes from the given
-    folder and not from the network."""
-    packages = BUILD / "packages.json"
-    packages.write_text(json.dumps({"version": "1.2.0", "packages": [{
-        "type": "path", "name": "«lean-gtk»", "scope": "", "inherited": False, "dir": str(options.gtk),
-        "configFile": "lakefile.lean", "manifestFile": "lake-manifest.json"}]}, ensure_ascii=False), encoding="utf-8")
-    run(lake, f"--packages={packages}", "build", "Window", "lean-2048", "picture-test", cwd=GUI, env=environment)
+def build_window(lake, environment, packages, program):
+    """The program with the window on lean-gtk, its proofs, and a test of its pictures."""
+    run(lake, f"--packages={packages}", "build", "Window", "lean-2048", "picture-test", cwd=LEAN, env=environment)
     run(sys.executable, ROOT / "SRC/TOOLS/claims.py", "window", lake, packages, env=environment)
-    run(GUI / ".lake/build/bin/picture-test", env=dict(environment, LEAN2048_FONTS=str(ROOT / "assets/fonts")))
-    shutil.copy(GUI / ".lake/build/bin/lean-2048", program)
+    run(LEAN / ".lake/build/bin/picture-test", env=dict(environment, LEAN2048_FONTS=str(ROOT / "assets/fonts")))
+    shutil.copy(LEAN / ".lake/build/bin/lean-2048", program)
     run("strip", program)
     needs = set(re.findall(r"NEEDED\s+(\S+)", output("objdump", "-p", program)))
     if not needs <= {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1", "ld-linux-x86-64.so.2"}:
@@ -180,7 +188,7 @@ def stage_linux(options, number, tools):
     tree = BUILD / "Lean2048"
     for folder in ("bin", "share/lean-2048", "share/applications", "share/icons/hicolor/512x512/apps"):
         (tree / folder).mkdir(parents=True)
-    build_window(options, *tools, tree / "bin/lean-2048")
+    build_window(*tools, tree / "bin/lean-2048")
     copy_resources(options, tree / "share/lean-2048")
     shutil.copy(ROOT / "SRC/PACKAGE/lean-2048.desktop", tree / "share/applications")
     shutil.copy(ROOT / "assets/icon/lean-2048.png", tree / "share/icons/hicolor/512x512/apps")
@@ -291,7 +299,8 @@ def main():
     if BUILD.exists():
         shutil.rmtree(BUILD)
     BUILD.mkdir()
-    tools = check_proofs(options.toolchain)
+    packages = packages_file(options.gtk)
+    tools = (*check_proofs(options.toolchain, packages), packages)
     stage = {"linux": stage_linux, "macos": stage_macos, "windows": stage_windows}[SYSTEM]
     tree, program = stage(options, number, tools)
     if SYSTEM != "windows":  # a program with a window has no text output there when it is started by hand

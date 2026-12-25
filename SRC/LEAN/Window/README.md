@@ -2,13 +2,13 @@
 
 The window of Lean 2048 on Linux, drawn by [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk), a GUI toolkit
 written in Lean, at its tag v1.0.0-rc1. The game, its picture, its keys and buttons and the saved game are the same code as
-on the other systems (`../LEAN`). There is no C code of our own here. On Mac and Windows the window is made with Tcl/Tk
-(`../NATIVE`), see "Why only Linux".
+on the other systems (`../CODE`). There is no C code of our own here. On Mac and Windows the window is made with Tcl/Tk
+(`../../NATIVE`), see "Why only Linux".
 
 ```sh
-cd SRC/GUI
-lake build                                 # the program and all proofs, lean-gtk included
-python3 ../TOOLS/claims.py check           # Challenge.lean matches the proofs
+cd SRC/LEAN
+lake build Window lean-2048                # the program and all proofs, lean-gtk included
+python3 ../TOOLS/claims.py check           # SPEC/Challenge matches the proofs
 python3 ../TOOLS/claims.py window lake     # no claim is unproved or assumes more
 lake build picture-test && .lake/build/bin/picture-test   # looks at the pixels of 36 pictures
 .lake/build/bin/lean-2048
@@ -16,14 +16,14 @@ lake build picture-test && .lake/build/bin/picture-test   # looks at the pixels 
 
 | File | What is in it |
 |---|---|
-| `Window/Paint.lean` | from the shapes of the picture to lean-gtk's drawing commands |
-| `Window/App.lean` | the program: messages, keys, clicks, what is asked of the world |
-| `Window/Main.lean` | fonts, random numbers, the file with the saved game |
-| `Window/Screen.lean` | asks the X server for the size of the screen and of its letters |
-| `Window/Rules.lean` | the words the claims are written with |
-| `Window/Proof` | the proofs |
-| `test/Picture.lean` | a test that such pictures exist and have the right pixels, at six zooms |
-| `Challenge.lean` | the eight claims without their proofs |
+| `Paint.lean` | from the shapes of the picture to lean-gtk's drawing commands |
+| `App.lean` | the program: messages, keys, clicks, what is asked of the world |
+| `Main.lean` | fonts, random numbers, the file with the saved game |
+| `Screen.lean` | asks the X server for the size of the screen and of its letters |
+| `Rules.lean` | the words the claims are written with |
+| `Proof` | the proofs |
+| `../test/Picture.lean` | a test that such pictures exist and have the right pixels, at six zooms |
+| `../SPEC/Challenge/Window` | the eight claims without their proofs |
 
 ## What is proved
 
@@ -48,7 +48,7 @@ blue. The first wording of the tile claim did not notice this last one, so it wa
 ## What is not proved
 
 - That the letters look like the right digits, the glow, the rest of each tile, and the colours while something moves or
-  a message fades in. The table of colours itself is part of the definitions: read it in `../LEAN/CODE/Draw.lean`.
+  a message fades in. The table of colours itself is part of the definitions: read it in `../CODE/Draw.lean`.
 - lean-gtk adds its own animations between the picture and the screen. The game uses none, but this step is not part of
   `picture_is_the_drawing_of_the_state`. Neither is the way from the painted picture to the X11 server.
 - That the colours are right at a zoom other than 1; `test/Picture.lean` only tests that the window is filled there.

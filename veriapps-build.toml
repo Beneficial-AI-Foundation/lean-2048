@@ -8,16 +8,16 @@ platform = "linux/amd64"
 output = "Lean2048-linux-x86_64.tar.gz"
 reproducible = true
 
-# The Lean project. CODE is the game, SPEC the words of the claims, PROOF the claims with their proofs;
+# The Lean project. CODE is the game, SPEC the words of the claims, PROOF the claims with their proofs, Window the
+# window on lean-gtk (Linux) with the proofs about it;
 # SPEC/Challenge.lean states the claims once more for an independent checker.
 [lean]
 src_dir = "SRC/LEAN"
-modules = ["CODE.Main", "SPEC.Rules", "PROOF.All"]
+modules = ["CODE.Main", "SPEC.Rules", "PROOF.All", "Window.Proof.Picture", "Window.Proof.Program"]
 exe_root = "CODE.Main"
 
 # Linux: Debian 12 with Lean in /opt/lean and the sources in /deps. Builds lean-gtk, checks the proofs and their
-# axioms, builds the program with its window on lean-gtk (SRC/GUI), tests its pictures, plays games through it and
-# packs it. The certificate is about SRC/LEAN; the eight claims about the window are checked by this build only.
+# axioms, builds the program with its window on lean-gtk, tests its pictures, plays games through it and packs it.
 [build]
 system_packages = ["gcc", "python3"]
 steps = ["bash SRC/PACKAGE/build_linux.sh /deps /out"]

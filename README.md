@@ -84,7 +84,7 @@ a toolkit that is itself written in Lean; on Mac and Windows it is made with Tcl
 claims are proved, about what lean-gtk paints and what the program asks for: for example that every pixel it paints is the
 one the drawing commands for the current game give, and that a strip in each resting tile has exactly the colour of its number.
 Not proved there either: that the letters look right, the glow, the colours while something moves, lean-gtk's C code and
-its connection to the desktop, and the display server. The list is in [SRC/GUI/README.md](SRC/GUI/README.md).
+its connection to the desktop, and the display server. The list is in [SRC/LEAN/Window/README.md](SRC/LEAN/Window/README.md).
 
 ## Credits
 
@@ -104,9 +104,9 @@ proofs are about.
 |---|---|
 | `SRC/LEAN/CODE` | the game: rules, picture, keys and buttons |
 | `SRC/LEAN/SPEC/Rules.lean` | the rules of 2048 written down separately, to compare the game with |
-| `SRC/LEAN/SPEC/Challenge` | the 40 claims, each with an explanation in plain English |
-| `SRC/LEAN/PROOF` | the proofs |
-| `SRC/GUI` | the window on Linux, in Lean on the toolkit lean-gtk, with eight claims of its own: see its [README](SRC/GUI/README.md) |
+| `SRC/LEAN/SPEC/Challenge` | the 40 claims about the game and the eight about the window on Linux, each with an explanation in plain English |
+| `SRC/LEAN/PROOF` | the proofs about the game |
+| `SRC/LEAN/Window` | the window on Linux, in Lean on the toolkit lean-gtk, with the proofs about it: see its [README](SRC/LEAN/Window/README.md) |
 | `SRC/NATIVE` | the window on Mac and Windows, in C and Tcl/Tk |
 | `SRC/TEST` | programs that play many games through the app and check every step |
 | `SRC/PACKAGE` | the scripts that build the app for each system |
@@ -118,6 +118,8 @@ cd SRC/LEAN
 lake build
 python3 ../TOOLS/claims.py check          # the list of claims matches the proofs
 python3 ../TOOLS/claims.py axioms lake    # no claim is unproved or assumes more
+lake build Window                         # the window on Linux and its proofs, with all of lean-gtk (takes longer)
+python3 ../TOOLS/claims.py window lake
 ```
 
 To build the app, download the source archives named in [veriapps-build.toml](veriapps-build.toml) into one folder and

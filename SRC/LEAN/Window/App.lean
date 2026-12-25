@@ -1,6 +1,6 @@
 /-
 The app as a program of lean-gtk: a model, what each message does to it, and the picture for it. Everything here is
-pure. The rules of the game, the keys, the buttons and the picture are those of SRC/LEAN; nothing is decided here
+pure. The rules of the game, the keys, the buttons and the picture are those of CODE; nothing is decided here
 again. What touches the world, random numbers and the saved file, is asked for with an `Fx` and done in Window/Main.
 -/
 import Window.Paint
