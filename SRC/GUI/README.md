@@ -8,8 +8,8 @@ There is no C code of our own here.
 be built there and tried, see "macOS and Windows".
 
 lean-gtk is taken at commit `fc92302` of its branch `for-lean-2048`: its main branch of 25 December 2026 with eight changes
-that this window needs or profits from and that are not merged yet (pull requests 27, 28, 29, 30, 34, 35, 36 and 37 there). Before a release the pin
-must move to a commit of its main branch.
+that this window needs or profits from and that are not merged yet (pull requests 27 to 30 and 34 to 37 there). Before a
+release the pin must move to a commit of its main branch.
 
 ```sh
 cd SRC/GUI
@@ -100,9 +100,19 @@ back, picks the glow for the density of the screen, and can quit. No claim cover
 | pointer over a button | hand | arrow |
 | About on a Mac | in the menu "Lean 2048" | in the menu "Game" |
 | Quit on a Mac | in the menu "Lean 2048", ⌘Q | in the menu "Game", ⌘Q, written "Meta+Q" there |
-| when saving fails | a line under the board | the same line |
+| when saving fails | a line under the board | the same line, from the same code; not tried on these systems |
+
+**Seen so far**, only on the machines of GitHub Actions (macOS 15, Windows Server 2025), both with a screen of 1024 x 768 at
+density 1: start, keys, a click on New Game, F1, closing, the icon; on the Mac also the menu, ⌘Q and a start with `open`. The
+window was therefore always the smaller one. **Not seen:** the window at full size, a dense screen, two screens, and a person
+playing on a real Mac or PC.
 
 ## Notes about lean-gtk (v1.0.0-rc1, read again on main at 55d37cb)
+
+Reported there: 1 is pull request 28, 3 and 10 are 29, 4 is 30 for macOS and Windows, 2 is issue 31, 5 is issue 32. Found with
+the Mac and Windows windows: no fixed size on a Mac (27), a window partly under the taskbar (34), a Mac app that ended at once
+(35), a Mac menu that closed with every frame (36), a sent shortcut that ended the program (37), and an application menu
+without About, Hide and Quit (issue 33).
 
 1. **It stops when there is no `~/.Xauthority`.** With `authority := none`, no `XAUTHORITY` and no such file, `Driver.run`
    ends with `no such file or directory`. Seen under a plain `Xvfb :7`; other programs connect without a password then.

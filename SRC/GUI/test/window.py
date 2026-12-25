@@ -157,7 +157,7 @@ try:
     key("f1")
     if MAC:
         game = saved.read_text()
-        for name in ("left", "up") * 3:
+        for name in ("left", "right") * 3:  # One of them always moves something in a new game.
             key(name)
             time.sleep(0.3)
         played = saved.read_text()
