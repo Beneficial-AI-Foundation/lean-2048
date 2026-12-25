@@ -76,8 +76,9 @@ network only. Until both marks are gone, read "proved" on this page as "checked 
   disk (`SRC/TEST/saving.py`) was run by hand on Linux; the builds do not run it.
 - On Linux every build also looks at the pixels of 36 pictures, at six sizes of the window.
 - The Linux window was also tried by hand on virtual screens of several sizes, with key presses, and screenshots were
-  looked at. It was not tried on a real monitor. The windows on Mac and Windows are made as in version 0.1.1 and were not
-  tried again; playing and saving are tested there without the window.
+  looked at. It was not tried on a real monitor. The Windows app was played in its window on Windows Server, closed and
+  opened again. The window on the Mac is made as in version 0.1.1 and was not tried again; playing and saving are tested
+  there without the window.
 
 ## What is trusted
 
