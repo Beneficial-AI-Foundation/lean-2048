@@ -59,7 +59,12 @@ if MAC:
         script(f'tell application "System Events" to key code {KEYS[name]}')
 
     def click(x, y):
-        script(f'tell application "System Events" to click at {{{x}, {y}}}')
+        subprocess.run(["osascript", "-l", "JavaScript", "-e", f"""
+            ObjC.import("CoreGraphics");
+            for (const kind of [5, 1, 2]) {{  // move, press, release
+                $.CGEventPost(0, $.CGEventCreateMouseEvent(null, kind, $.CGPointMake({x}, {y}), 0));
+                delay(0.1);
+            }}"""], check=True, timeout=60)
 
     def front():
         tell("set frontmost to true")
@@ -157,10 +162,14 @@ try:
             time.sleep(0.3)
         played = saved.read_text()
         need(played != game, "the keys did not change the game after About")
-        tell('click menu bar item "Game" of menu bar 1')
+        def middle(what):
+            x, y, w, h = [int(n) for n in tell(f"get {{position, size}} of {what}").split(",")]
+            return x + w // 2, y + h // 2
+
+        click(*middle('menu bar item "Game" of menu bar 1'))
         time.sleep(1)
         shot("5-menu")
-        tell('click menu item "New Game" of menu 1 of menu bar item "Game" of menu bar 1')
+        click(*middle('menu item "New Game" of menu 1 of menu bar item "Game" of menu bar 1'))
         until("a new game from the menu", lambda: saved.read_text() != played)
         print("resizable:", tell('get value of attribute "AXFullScreenButton" of window 1 is not missing value'),
               flush=True)

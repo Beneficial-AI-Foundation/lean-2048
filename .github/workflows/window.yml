@@ -6,6 +6,9 @@ on:
     paths: ["SRC/GUI/**", "SRC/LEAN/**", ".github/workflows/window.yml"]
 permissions:
   contents: read
+concurrency:
+  group: window-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   macos:
     runs-on: macos-15

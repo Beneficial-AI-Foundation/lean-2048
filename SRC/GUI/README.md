@@ -1,9 +1,15 @@
 # The window on lean-gtk
 
-The window of Lean 2048 on Linux, drawn by [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk), a GUI toolkit
-written in Lean, at its tag v1.0.0-rc1. The game, its picture, its keys and buttons and the saved game are the same code as
-on the other systems (`../LEAN`). There is no C code of our own here. On Mac and Windows the window is made with Tcl/Tk
-(`../NATIVE`), see "Why only Linux".
+The window of Lean 2048 drawn by [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk), a GUI toolkit written
+in Lean. The game, its picture, its keys and buttons and the saved game are the same code on every system (`../LEAN`).
+There is no C code of our own here.
+
+**What is released:** on Linux this window. On macOS and Windows still the one made with Tcl/Tk (`../NATIVE`); this one can
+be built there and tried, see "macOS and Windows".
+
+lean-gtk is taken at commit `fec3dca` of its branch `for-lean-2048`: its main branch of 25 December 2026 with seven changes
+that this window needs or profits from and that are not merged yet (pull requests 27, 28, 29, 30, 34, 35 and 36 there). Before a release the pin
+must move to a commit of its main branch.
 
 ```sh
 cd SRC/GUI
@@ -18,10 +24,14 @@ lake build picture-test && .lake/build/bin/picture-test   # looks at the pixels 
 |---|---|
 | `Window/Paint.lean` | from the shapes of the picture to lean-gtk's drawing commands |
 | `Window/App.lean` | the program: messages, keys, clicks, what is asked of the world |
-| `Window/Main.lean` | fonts, random numbers, the file with the saved game |
+| `Window/World.lean` | fonts, random numbers, the file with the saved game, the command line |
+| `Window/Main.lean` | the program on Linux and Windows |
+| `Window/Fit.lean` | the same program in a window that may be smaller, for macOS and Windows |
+| `Window/Mac.lean`, `macos.sh` | the program on macOS with its menu, and its build |
 | `Window/Screen.lean` | asks the X server for the size of the screen and of its letters |
 | `Window/Rules.lean` | the words the claims are written with |
 | `Window/Proof` | the proofs |
+| `test/window.py` | plays in the real window on macOS or Windows and keeps pictures of the screen |
 | `test/Picture.lean` | a test that such pictures exist and have the right pixels, at six zooms |
 | `Challenge.lean` | the eight claims without their proofs |
 
@@ -65,13 +75,32 @@ The window becomes smaller if it does not fit on the screen, and larger if the d
 (`Xft.dpi`), as with Tcl/Tk. If the window ends inside a pixel, its last column or row is mixed with the background of the
 window, which is the same cream.
 
-## Why only Linux
+## macOS and Windows
 
-- **macOS.** The driver in v1.0.0-rc1 always lets the player change the size of the window and does not use the largest
-  and smallest size a program asks for (`c/macos/lgtk_appkit.m`, `lgtk_mac_open`). This window has one size, so a larger
-  one would be partly empty and a smaller one cut off. We also have no Mac with a screen to test it on. Not tried.
-- **Windows.** v1.0.0-rc1 has no driver. There is one on lean-gtk's main branch since 25 December 2026, in no release
-  yet. Not tried.
+```sh
+bash SRC/GUI/macos.sh OUT          # on an Apple silicon Mac: OUT/Lean 2048.app
+cd SRC/GUI && lake build lean-2048 # on Windows, with the compiler named in lean-gtk's docs/tutorial.md
+```
+
+`.github/workflows/window.yml` builds both, plays in the real windows, and keeps pictures of the screen.
+
+**What the claims say here.** They are about `program` in `Window/App.lean`. On these systems `fitted` in `Window/Fit.lean`
+runs: it uses the same `update`, shapes and drawing commands, but it can make the window smaller, turns the place of a click
+back, picks the glow for the density of the screen, and can quit. No claim covers these additions; they are tested.
+
+**Compared with the released window** (Tcl/Tk):
+
+| | Tcl/Tk | lean-gtk |
+|---|---|---|
+| size | 580 x 816, smaller if the screen is lower | the same; it also counts the taskbar, the Dock and the menu bar |
+| place | centre of the screen | macOS and Windows choose it |
+| dense screens | Windows in quarter steps, Mac in points | drawn for the density of the screen |
+| icon | yes | yes: from the app on a Mac, from the program on Windows |
+| F1 | a window of its own | a text over the board, as on Linux |
+| pointer over a button | hand | arrow |
+| About on a Mac | in the menu "Lean 2048" | in the menu "Game" |
+| Quit on a Mac | in the menu "Lean 2048", ⌘Q | in the menu "Game", ⌘Q, written "Meta+Q" there |
+| when saving fails | a line under the board | the same line |
 
 ## Notes about lean-gtk (v1.0.0-rc1, read again on main at 55d37cb)
 
