@@ -12,7 +12,7 @@ path = "../LEAN"
 [[require]]
 name = "lean-gtk"
 git = "https://github.com/Beneficial-AI-Foundation/lean-gtk"
-rev = "cbd1e9e317af28809b3c39671e57aa37ce20b222"
+rev = "235990c8fe229a382c54abf267cb3cbf3b8ca550"
 
 [[lean_lib]]
 name = "Window"
