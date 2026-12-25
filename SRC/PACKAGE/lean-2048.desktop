@@ -10,3 +10,4 @@ Terminal=false
 Categories=Game;LogicGame;
 Keywords=2048;puzzle;numbers;tiles;
 StartupNotify=false
+StartupWMClass=LeanGtk

@@ -14,7 +14,7 @@ appears. Your goal is the **2048** tile.
 - **Try again**: start over when the game has ended.
 - **New Game**: start over at any time.
 
-**R starts a new game at once**, without asking, as in the original. F1 shows the version (on the Mac: About Lean 2048
+**R starts a new game at once**, without asking, as in the original. F1 shows the version and the credits (on the Mac: About Lean 2048
 in the Lean 2048 menu; the menu bar also has Game > New Game). Keys pressed together with Shift, Control, Alt or Command
 do not move the tiles or start a new game.
 
@@ -79,6 +79,13 @@ game: turning the picture into drawing commands and reading what the window repo
 and mouse, the clock, the random numbers, reading and writing the file on the disk, the tools that turn the code into an
 app, and your operating system. These parts we test and trust, like in any other app.
 
+**On Linux a little more is proved.** There the window is drawn by [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk),
+a toolkit that is itself written in Lean; on Mac and Windows it is made with Tcl/Tk. For the Linux window eight more
+claims are proved, about what lean-gtk paints and what the program asks for: for example that every pixel it paints is the
+one the drawing commands for the current game give, and that a strip in each resting tile has exactly the colour of its number.
+Not proved there either: that the letters look right, the glow, the colours while something moves, lean-gtk's C code and
+its connection to the desktop, and the display server. The list is in [SRC/GUI/README.md](SRC/GUI/README.md).
+
 ## Credits
 
 This is a remake. The original [2048](https://github.com/gabrielecirulli/2048) was made by Gabriele Cirulli and is
@@ -99,8 +106,8 @@ proofs are about.
 | `SRC/LEAN/SPEC/Rules.lean` | the rules of 2048 written down separately, to compare the game with |
 | `SRC/LEAN/SPEC/Challenge` | the 40 claims, each with an explanation in plain English |
 | `SRC/LEAN/PROOF` | the proofs |
-| `SRC/NATIVE` | the window, in C and Tcl/Tk, the same for all three systems |
-| `SRC/GUI` | a second window, on the Lean toolkit lean-gtk, not released yet: see its [README](SRC/GUI/README.md) |
+| `SRC/GUI` | the window on Linux, in Lean on the toolkit lean-gtk, with eight claims of its own: see its [README](SRC/GUI/README.md) |
+| `SRC/NATIVE` | the window on Mac and Windows, in C and Tcl/Tk |
 | `SRC/TEST` | programs that play many games through the app and check every step |
 | `SRC/PACKAGE` | the scripts that build the app for each system |
 

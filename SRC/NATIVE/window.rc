@@ -2,19 +2,19 @@
 1 ICON "../../assets/icon/lean-2048.ico"
 
 1 VERSIONINFO
-FILEVERSION 0,1,1,0
-PRODUCTVERSION 0,1,1,0
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
 {
   BLOCK "StringFileInfo"
   {
     BLOCK "040904B0"
     {
       VALUE "FileDescription", "Lean 2048"
-      VALUE "FileVersion", "0.1.1"
+      VALUE "FileVersion", "1.0.0"
       VALUE "LegalCopyright", "MIT licence. The original 2048: (c) 2014 Gabriele Cirulli."
       VALUE "OriginalFilename", "Lean2048.exe"
       VALUE "ProductName", "Lean 2048"
-      VALUE "ProductVersion", "0.1.1"
+      VALUE "ProductVersion", "1.0.0"
     }
   }
   BLOCK "VarFileInfo"

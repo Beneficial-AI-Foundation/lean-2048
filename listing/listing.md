@@ -1,7 +1,7 @@
 # Lean 2048: texts for the app page
 
-**Name:** Lean 2048
-**Version:** 0.1.1
+**Name:** Lean2048
+**Version:** 1.0.0
 **Category:** Games
 **Licence:** MIT
 **Author:** Armin Vrevic. The downloads are built by VeriLib: the Mac app is signed with the Developer ID of Improve the
@@ -45,6 +45,23 @@ All 40 claims (the certificate calls them specifications; each is a theorem in L
 statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
 (https://github.com/Beneficial-AI-Foundation/lean-2048/tree/main/SRC/LEAN/SPEC/Challenge) and on the certificate.
 
+**The window on Linux.** From this version the Linux app draws its window with lean-gtk
+(https://github.com/Beneficial-AI-Foundation/lean-gtk), a toolkit written in Lean. Eight more claims are proved about it:
+
+- Every pixel lean-gtk paints is the one that the drawing commands for the current game give, and nothing is painted
+  outside the window. At normal size nothing of an older picture stays.
+- At normal size, a strip in the upper left part of each resting tile has exactly the colour that belongs to its number, unless a message
+  or the text about the app lies over the board.
+- A click on a button does what the button says, and the arrow keys move the tiles, from lean-gtk's report of the
+  mouse or the key to the step of the game.
+- Every change of the game asks to be saved at once. Besides its window, the program asks lean-gtk only for random
+  numbers and for saving.
+- Whatever lean-gtk reports and in whatever order, the game only reaches states that a player can get to by the rules.
+
+These eight are not on the certificate, which is about the game for all three systems. Lean checks them each time the
+Linux app is built. They are in `SRC/GUI/Challenge.lean` in the source code. On Mac and Windows the window is still made
+with Tcl/Tk, and nothing is proved about it.
+
 Certificate: VeriLib's certificate for this version lists the 40 claims, and Lean has checked all 40. VeriLib still
 marks the certificate "Not yet certified" and "Not yet anchored on Ethereum mainnet": its record is on the Sepolia test
 network only. Until both marks are gone, read "proved" on this page as "checked by Lean, certificate not yet complete".
@@ -55,20 +72,22 @@ network only. Until both marks are gone, read "proved" on this page as "checked 
   independent set of rules checks every step. This is part of every build.
 - A test program (`SRC/TEST/compare_original.js`, not part of the build) plays the same random games in the original
   2048 and in this app and compares every step, including winning, "Keep going" and losing.
-- Saving is tested on the real disk in every build: damaged files and two running copies of the app. A test for a full
-  disk exists (`SRC/TEST/saving.py`), but the builds do not run it.
-- On Linux and Windows the finished app was also tried in its window with key presses and clicks, and screenshots were
-  compared with the original by eye. This is not part of the build, and nothing in the repository repeats it. On the
-  Mac, playing and saving are tested without the window.
+- Saving is tested on the real disk in every build: damaged files and two running copies of the app. The test for a full
+  disk (`SRC/TEST/saving.py`) was run by hand on Linux; the builds do not run it.
+- On Linux every build also looks at the pixels of 36 pictures, at six sizes of the window.
+- @WINDOW@
 
 ## What is trusted
 
-Not proved, but trusted: the colours, what is drawn on top of what, and how new and merged tiles grow; turning the
-picture into drawing commands and reading what the window reports; the window itself (made with Tcl/Tk); keyboard and
-mouse; the clock; the random numbers of the operating system (the proofs show that every cell and every tile size gets
-its fair share of the numbers' values, not that the numbers are random); when the app saves the game, the line about saving that the window shows above the board, and reading and
-writing the file on the disk; the Lean proof checker, the compiler and the operating system. Also trusted: that each of
-the 40 statements says what its plain-English text says.
+Not proved, but trusted, on all systems: that the letters look right, the glow around high tiles, the colours while
+something moves or fades, and how new and merged tiles grow; keyboard and mouse; the clock; the random numbers of the operating system (the proofs show that every cell and every tile size gets
+its fair share of the numbers' values, not that the numbers are random); the line about saving that the window shows above the board, and reading and
+writing the file on the disk; the Lean proof checker, the compiler and the operating system. Also trusted: that each statement says what its plain-English text says.
+
+On Mac and Windows also: all colours, what is drawn on top of what, turning the picture into drawing commands, reading
+what the window reports, when the app saves, and the window itself (Tcl/Tk). On Linux also: the colours outside the strips
+named above and at other sizes than the normal one, the text about the app, lean-gtk's C code and its drivers, the way
+from its picture to the screen, and the display server.
 
 ## Requirements
 
@@ -97,6 +116,12 @@ Lean 2048 keeps your game and your best score in a small text file named game.tx
 (or $XDG_DATA_HOME/lean-2048), on the Mac in ~/Library/Application Support/Lean 2048, on Windows in %APPDATA%\Lean 2048.
 The app does not use the network: nothing is sent anywhere. Delete the folder to remove the saved game. A file the app
 cannot read is kept next to it as game.bad (or game-2.bad and so on).
+
+## What's new in 1.0.0
+
+On Linux the window is now drawn by lean-gtk, a toolkit written in Lean, with eight proved claims of its own. The game,
+its rules and your saved game are the same. On Linux the mouse pointer no longer becomes a hand over a button, F1 shows
+the text about the app over the board, and an app that was only unpacked shows no icon in the task bar. On Mac and Windows only the version number changed.
 
 ## What's new in 0.1.1
 

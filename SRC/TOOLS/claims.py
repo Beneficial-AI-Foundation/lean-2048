@@ -5,8 +5,10 @@
     python3 SRC/TOOLS/claims.py check              fail if those files are not up to date
     python3 SRC/TOOLS/claims.py axioms <lake>      fail unless every claim is proved with the three usual
                                                    axioms only (run after `lake build`)
-    python3 SRC/TOOLS/claims.py window <lake>      the same for the claims about the window drawn by lean-gtk
-                                                   (run after `lake build` in SRC/GUI)
+    python3 SRC/TOOLS/claims.py window <lake> [<packages>]
+                                                   the same for the claims about the window drawn by lean-gtk
+                                                   (run after `lake build` in SRC/GUI); <packages> is Lake's
+                                                   --packages file, if the build used one
 
 The Challenge states every claim with `sorry` in place of its proof, next to copies of the definitions it
 uses, so that a checker can compare it with the proofs. The statements and texts are copied from PROOF/.
@@ -133,7 +135,7 @@ def check():
     print(f"Challenge up to date, {len(NAMES)} claims and {len(WINDOW_NAMES)} about the window")
 
 
-def axioms(lake, package, files, module, prefix, names):
+def axioms(lake, package, files, module, prefix, names, options=()):
     for path in files:
         bad = re.search(r"\b(sorry|native_decide|bv_decide|partial|unsafe|implemented_by|csimp|extern|axiom)\b",
                         path.read_text(encoding="utf-8"))
@@ -143,7 +145,7 @@ def axioms(lake, package, files, module, prefix, names):
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "Axioms.lean"
         path.write_text(text, encoding="utf-8")
-        run = subprocess.run([lake, "env", "lean", str(path)], cwd=package, capture_output=True, text=True,
+        run = subprocess.run([lake, *options, "env", "lean", str(path)], cwd=package, capture_output=True, text=True,
                              encoding="utf-8")
     out = run.stdout + run.stderr
     found = re.findall(r"'" + re.escape(prefix)
@@ -166,8 +168,9 @@ if __name__ == "__main__":
     elif command == "axioms" and len(sys.argv) == 3:
         axioms(sys.argv[2], LEAN, sorted(LEAN.glob("CODE/*.lean")) + sorted(LEAN.glob("PROOF/*.lean"))
                + [LEAN / "SPEC/Rules.lean"], "import PROOF.All\n", "Lean2048", NAMES)
-    elif command == "window" and len(sys.argv) == 3:
+    elif command == "window" and len(sys.argv) in (3, 4):
         axioms(sys.argv[2], GUI, sorted(GUI.glob("Window/**/*.lean")) + sorted(GUI.glob("apps/*.lean")),
-               "import Window.Proof.Picture\nimport Window.Proof.Program\n", "Lean2048.Window", WINDOW_NAMES)
+               "import Window.Proof.Picture\nimport Window.Proof.Program\n", "Lean2048.Window", WINDOW_NAMES,
+               [f"--packages={Path(path).resolve()}" for path in sys.argv[3:]])
     else:
         sys.exit(__doc__)

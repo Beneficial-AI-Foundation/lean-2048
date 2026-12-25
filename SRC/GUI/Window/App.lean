@@ -12,11 +12,13 @@ namespace Lean2048.Window
 open LeanGtk
 
 /-- The game with its last action (CODE/App.lean), the time of the picture on the screen in milliseconds, and the line
-about the saved game if there is one. The time only runs while something moves. -/
+about the saved game if there is one, and whether the text about the app is open. The time only runs while something
+moves. -/
 structure Model where
   app : App
   now : Nat
   notice : Option String
+  about : Bool := false
 
 /-- What the app asks of the world. There is nothing else. -/
 inductive Fx where
@@ -34,6 +36,7 @@ inductive Msg where
   | input (i : Input)
   | reply (r : Reply)
   | time (now : Nat)
+  | about
   | nothing
 
 /-- The keys held together with another, as the number that `held .linux` reads. -/
@@ -47,9 +50,11 @@ def keyName : LogicalKey → String
   | .character c => String.singleton c
   | _ => ""
 
-/-- Pressing a key; letting go of it does nothing. -/
+/-- Pressing a key; letting go of it does nothing. F1 opens the text about the app. -/
 def ofKey (e : KeyEvent) : Msg :=
-  if e.down then .input (.key (keyName e.logical) .linux (heldNumber e.modifiers)) else .nothing
+  if e.down then
+    if e.logical = .function 1 then .about else .input (.key (keyName e.logical) .linux (heldNumber e.modifiers))
+  else .nothing
 
 /-- A place in the window, in hundredths of a pixel. -/
 def hundredths (l : Len) : Int := l.units * 100 / 64
@@ -61,21 +66,45 @@ def ofPointer (e : Event) : Msg :=
   | _ => .nothing
 
 /-- What a message does. A key or a click that stands for an action asks for random numbers, and the action happens when
-they are there, with the same `App.handle` as everywhere. A changed game is saved. -/
+they are there, with the same `App.handle` as everywhere. A changed game is saved. While the text about the app is open,
+the next key or click only closes it. -/
 def update (msg : Msg) (m : Model) : Model × List (Cmd Msg Fx) :=
   match msg with
-  | .input i => (m, if (m.app.actionOf i m.now).isSome then [.app (.roll i)] else [])
+  | .input i =>
+    if m.about then ({ m with about := false }, [])
+    else (m, if (m.app.actionOf i m.now).isSome then [.app (.roll i)] else [])
   | .reply (.rolled i r) =>
     let app := m.app.handle i m.now r
     ({ m with app }, if app.game = m.app.game then [] else [.app (.save app.game)])
   | .reply (.saved notice) => ({ m with notice }, [])
   | .time now => ({ m with now := max m.now now }, [])
+  | .about => ({ m with about := true }, [])
   | .nothing => (m, [])
 
-/-- The shapes on the screen: those of the game, and the line about the saved game. -/
+/-- The version of the app. SRC/PACKAGE/package.py checks that it is the same everywhere. -/
+def version : String := "1.0.0"
+
+/-- The text about the app, over the board. -/
+def aboutShapes : List Shape :=
+  let line := fun (y : Int) (bold : Bool) (text : String) => Shape.text .message 6000 y 1500 .left ink [(bold, text)]
+  [ .box .message 4000 20200 50000 50000 600 frame,
+    .box .message 4500 20700 49000 49000 300 cream,
+    .text .message 6000 24500 3000 .left ink [(true, "Lean 2048 " ++ version)],
+    line 29500 false "The game 2048 with its rules written and proved in Lean 4.",
+    line 35000 false "This is a remake, not the official version. The original 2048",
+    line 37300 false "was created by Gabriele Cirulli, who is not involved in this",
+    line 39600 false "remake (github.com/gabrielecirulli/2048, MIT licence).",
+    line 45100 false "The window is drawn by lean-gtk, a toolkit written in Lean by",
+    line 47400 false "the Beneficial AI Foundation (MIT licence).",
+    line 52900 false "Font: Clear Sans, © 2012 Intel Corporation,",
+    line 55200 false "Apache License 2.0.",
+    line 64000 true "Press a key or click to go on." ]
+
+/-- The shapes on the screen: those of the game, the line about the saved game, and the text about the app. -/
 def Model.shapes (m : Model) : List Shape :=
   m.app.screen m.now ++ (m.notice.map fun text =>
-    Shape.text .page 4000 18100 1300 .left ⟨0xa3, 0x3a, 0x2e⟩ [(false, text)]).toList
+    Shape.text .page 4000 18100 1300 .left ⟨0xa3, 0x3a, 0x2e⟩ [(false, text)]).toList ++
+  if m.about then aboutShapes else []
 
 /-- The size of the window in pixels. -/
 def windowSize : Size := ⟨580, 816⟩

@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Check the proofs, build the program, put the app together and pack it. One script for all three systems.
 
-    python3 SRC/PACKAGE/package.py --toolchain LEAN --tcltk TCLTK --out FILE [--compat DIR] [--sysroot DIR]
+    python3 SRC/PACKAGE/package.py --toolchain LEAN --out FILE (--gtk GTK | --tcltk TCLTK) [--compat DIR] [--sysroot DIR]
 
-LEAN is the Lean toolchain, TCLTK an install of Tcl/Tk 9.0.4 with its licence texts in TCLTK/licenses.
+LEAN is the Lean toolchain. The window on Linux is SRC/GUI: GTK is the source folder of lean-gtk at the commit in
+SRC/GUI/lakefile.toml. The window on macOS and Windows is SRC/NATIVE: TCLTK is an install of Tcl/Tk 9.0.4 with its
+licence texts in TCLTK/licenses.
 macOS also needs --compat: libgmp.a and libuv.a for macOS 14, with licence texts in licenses/.
 Windows also needs --sysroot: the MSYS2 CLANG64 folder with the C headers.
 build_linux.sh, build_macos.sh and build_windows.ps1 make all of these from pinned sources and call this script.
@@ -12,6 +14,7 @@ The same inputs give the same bytes: sorted names, one time for all files (SOURC
 """
 import argparse
 import gzip
+import json
 import os
 import plistlib
 import re
@@ -27,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 LEAN = ROOT / "SRC" / "LEAN"
 NATIVE = ROOT / "SRC" / "NATIVE"
+GUI = ROOT / "SRC" / "GUI"
 BUILD = ROOT / "build"
 SYSTEM = {"darwin": "macos", "win32": "windows"}.get(sys.platform, "linux")
 MODULES = ["Game", "Draw", "App", "Main"]
@@ -50,7 +54,9 @@ def version():
     found = {re.search(pattern, path.read_text(encoding="utf-8")).group(1) for path, pattern in [
         (NATIVE / "window.c", r'#define VERSION "([^"]+)"'),
         (NATIVE / "window.rc", r'"ProductVersion", "([^"]+)"'),
-        (LEAN / "lakefile.toml", r'(?m)^version = "([^"]+)"')]}
+        (LEAN / "lakefile.toml", r'(?m)^version = "([^"]+)"'),
+        (GUI / "lakefile.toml", r'(?m)^version = "([^"]+)"'),
+        (GUI / "Window/App.lean", r'def version : String := "([^"]+)"')]}
     if len(found) != 1:
         sys.exit(f"different versions: {sorted(found)}")
     return found.pop()
@@ -62,6 +68,24 @@ def check_proofs(toolchain):
     run(lake, "build", cwd=LEAN, env=environment)
     for arguments in (["check"], ["axioms", lake]):
         run(sys.executable, ROOT / "SRC/TOOLS/claims.py", *arguments, env=environment)
+    return lake, environment
+
+
+def build_window(options, lake, environment, program):
+    """The program with the window on lean-gtk, its proofs, and a test of its pictures. lean-gtk comes from the given
+    folder and not from the network."""
+    packages = BUILD / "packages.json"
+    packages.write_text(json.dumps({"version": "1.2.0", "packages": [{
+        "type": "path", "name": "«lean-gtk»", "scope": "", "inherited": False, "dir": str(options.gtk),
+        "configFile": "lakefile.lean", "manifestFile": "lake-manifest.json"}]}, ensure_ascii=False), encoding="utf-8")
+    run(lake, f"--packages={packages}", "build", "Window", "lean-2048", "picture-test", cwd=GUI, env=environment)
+    run(sys.executable, ROOT / "SRC/TOOLS/claims.py", "window", lake, packages, env=environment)
+    run(GUI / ".lake/build/bin/picture-test", env=dict(environment, LEAN2048_FONTS=str(ROOT / "assets/fonts")))
+    shutil.copy(GUI / ".lake/build/bin/lean-2048", program)
+    run("strip", program)
+    needs = set(re.findall(r"NEEDED\s+(\S+)", output("objdump", "-p", program)))
+    if not needs <= {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1", "ld-linux-x86-64.so.2"}:
+        sys.exit(f"the program needs libraries that are not in the package: {sorted(needs)}")
 
 
 def compile_program(options, program):
@@ -76,11 +100,7 @@ def compile_program(options, program):
     leanc = toolchain / "bin" / ("leanc.exe" if SYSTEM == "windows" else "leanc")
     flags = ["-O2", "-DNDEBUG", *paths]
     include = ["-I", tcltk / "include"]
-    if SYSTEM == "linux":
-        os.environ["LEAN_CC"] = shutil.which("gcc") or "cc"
-        run(leanc, *flags, *include, "-o", program, *sources, NATIVE / "window.c", "-L", toolchain / "lib",
-            "-L", tcltk / "lib", "-ltcl9tk9.0", "-ltcl9.0", "-lfontconfig", "-Wl,-rpath,$ORIGIN/../lib", "-s")
-    elif SYSTEM == "macos":
+    if SYSTEM == "macos":
         os.environ["LEAN_CC"] = "/usr/bin/clang"
         sdk = output("/usr/bin/xcrun", "--show-sdk-path").strip()
         run(leanc, *flags, "-isysroot", sdk, *include, "-o", program, *sources, NATIVE / "window.c",
@@ -101,15 +121,16 @@ def compile_program(options, program):
 
 
 def copy_resources(options, folder):
-    """The scripts of Tcl/Tk, the window script, the font and the icon."""
-    for name in ("tcl9.0", "tk9.0", "tcl9"):
-        shutil.copytree(options.tcltk / "lib" / name, folder / name,
-                        ignore=shutil.ignore_patterns("demos", "tzdata", "*.sh", "*.a", "*.lib", "pkgIndex.tcl.in"))
-    shutil.copy(NATIVE / "window.tcl", folder)
+    """The font, and for the window with Tcl/Tk its scripts and the icon."""
+    if options.tcltk:
+        for name in ("tcl9.0", "tk9.0", "tcl9"):
+            shutil.copytree(options.tcltk / "lib" / name, folder / name, ignore=shutil.ignore_patterns(
+                "demos", "tzdata", "*.sh", "*.a", "*.lib", "pkgIndex.tcl.in"))
+        shutil.copy(NATIVE / "window.tcl", folder)
     (folder / "fonts").mkdir()
     for name in ("ClearSans-Bold.ttf", "ClearSans-Regular.ttf"):
         shutil.copy(ROOT / "assets/fonts" / name, folder / "fonts")
-    if SYSTEM != "macos":
+    if SYSTEM == "windows":
         shutil.copy(ROOT / "assets/icon/lean-2048.png", folder / "icon.png")
 
 
@@ -120,7 +141,14 @@ def copy_licenses(options, folder):
     shutil.copy(options.toolchain / "LICENSE", folder / "Lean-LICENSE.txt")
     # Also covers GMP, libuv and the other libraries that come with Lean.
     shutil.copy(options.toolchain / "LICENSES", folder / "Lean-libraries-LICENSES.txt")
-    texts = sorted((options.tcltk / "licenses").iterdir())
+    if options.gtk:
+        # lean-gtk and what it puts into the program: two fonts, icons, and tables of Unicode and of X11.
+        shutil.copy(options.gtk / "LICENSE", folder / "lean-gtk-LICENSE.txt")
+        for name in ("fonts/Inter-OFL.txt", "fonts/JetBrainsMono-OFL.txt", "icons/LICENSE", "unicode/LICENSE",
+                     "x11/LICENSE"):
+            shutil.copy(options.gtk / "assets" / name,
+                        folder / ("lean-gtk-" + name.removesuffix(".txt").replace("/", "-") + ".txt"))
+    texts = sorted((options.tcltk / "licenses").iterdir()) if options.tcltk else []
     if SYSTEM == "macos":
         texts += sorted((options.compat / "licenses").iterdir())
     if SYSTEM == "windows":
@@ -148,14 +176,11 @@ def imports(path):
     return names
 
 
-def stage_linux(options, number):
+def stage_linux(options, number, tools):
     tree = BUILD / "Lean2048"
-    for folder in ("bin", "lib", "share/lean-2048", "share/applications", "share/icons/hicolor/512x512/apps"):
+    for folder in ("bin", "share/lean-2048", "share/applications", "share/icons/hicolor/512x512/apps"):
         (tree / folder).mkdir(parents=True)
-    compile_program(options, tree / "bin/lean-2048")
-    for name in ("libtcl9.0.so", "libtcl9tk9.0.so"):
-        shutil.copy(options.tcltk / "lib" / name, tree / "lib")
-        run("strip", "--strip-unneeded", tree / "lib" / name)
+    build_window(options, *tools, tree / "bin/lean-2048")
     copy_resources(options, tree / "share/lean-2048")
     shutil.copy(ROOT / "SRC/PACKAGE/lean-2048.desktop", tree / "share/applications")
     shutil.copy(ROOT / "assets/icon/lean-2048.png", tree / "share/icons/hicolor/512x512/apps")
@@ -163,7 +188,7 @@ def stage_linux(options, number):
     return tree, tree / "bin/lean-2048"
 
 
-def stage_windows(options, number):
+def stage_windows(options, number, tools):
     tree = BUILD / "Lean2048"
     (tree / "lib").mkdir(parents=True)
     compile_program(options, tree / "Lean2048.exe")
@@ -179,7 +204,7 @@ def stage_windows(options, number):
     return tree, tree / "Lean2048.exe"
 
 
-def stage_macos(options, number):
+def stage_macos(options, number, tools):
     tree = BUILD / "Lean 2048.app"
     contents = tree / "Contents"
     for folder in ("MacOS", "Frameworks", "Resources"):
@@ -251,12 +276,14 @@ def pack_zip(tree, archive, when):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    for name in ("toolchain", "tcltk", "out"):
+    for name in ("toolchain", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
-    parser.add_argument("--compat", type=Path)
-    parser.add_argument("--sysroot", type=Path)
+    for name in ("gtk", "tcltk", "compat", "sysroot"):
+        parser.add_argument("--" + name, type=Path)
     options = parser.parse_args()
-    for name in ("toolchain", "tcltk", "out", "compat", "sysroot"):
+    if not (options.gtk if SYSTEM == "linux" else options.tcltk) or (options.gtk and options.tcltk):
+        parser.error("Linux needs --gtk, macOS and Windows need --tcltk")
+    for name in ("toolchain", "out", "gtk", "tcltk", "compat", "sysroot"):
         if getattr(options, name):
             setattr(options, name, getattr(options, name).resolve())
     when = int(os.environ["SOURCE_DATE_EPOCH"])
@@ -264,9 +291,9 @@ def main():
     if BUILD.exists():
         shutil.rmtree(BUILD)
     BUILD.mkdir()
-    check_proofs(options.toolchain)
+    tools = check_proofs(options.toolchain)
     stage = {"linux": stage_linux, "macos": stage_macos, "windows": stage_windows}[SYSTEM]
-    tree, program = stage(options, number)
+    tree, program = stage(options, number, tools)
     if SYSTEM != "windows":  # a program with a window has no text output there when it is started by hand
         if output(program, "--version").strip() != f"Lean 2048 {number}":
             sys.exit("the program does not report its version")

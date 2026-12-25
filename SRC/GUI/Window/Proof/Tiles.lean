@@ -174,7 +174,7 @@ theorem notice_is_apart : ∀ cell ∈ allCells, apart (strip cell)
 /-- The colour of a tile, for the drawing commands. -/
 theorem tile_colour (look : Look) (m : Model) (still : 600 ≤ m.now - m.app.since)
     (clear : m.now - m.app.since ≤ messageStart ∨ (m.app.game.over = false ∧ m.app.game.won = false))
-    {cell : Nat × Nat} (on : OnBoard cell) (tile : cellAt m.app.game.board cell ≠ 0) {p : Px}
+    (closed : m.about = false) {cell : Nat × Nat} (on : OnBoard cell) (tile : cellAt m.app.game.board cell ≠ 0) {p : Px}
     (hp : In (strip cell) p) (before : Rgba) :
     colour (paint look 1 m.shapes) p before = rgba (tileColor (cellAt m.app.game.board cell)) := by
   have gain : gainShapes m.app.game (m.now - m.app.since) = [] := by simp [gainShapes, still]
@@ -182,7 +182,9 @@ theorem tile_colour (look : Look) (m : Model) (still : 600 ≤ m.now - m.app.sin
     rcases clear with h | ⟨h₁, h₂⟩
     · simp [messageShapes, h]
     · simp [messageShapes, h₁, h₂]
-  rw [Model.shapes, App.screen, draw, gain, message, List.append_nil, List.append_nil, paint_append, paint_append,
+  rw [Model.shapes, closed, App.screen, draw, gain, message, List.append_nil, List.append_nil]
+  simp only [Bool.false_eq_true, ↓reduceIte, List.append_nil]
+  rw [paint_append, paint_append,
     tiles_paint _ (Nat.le_trans (by decide) still) on tile hp, paint_outside]
   intro x hx
   cases h : m.notice with

@@ -4,6 +4,7 @@ CODE/Main.lean, takes random numbers from the operating system, and hands the pr
 -/
 import CODE.Main
 import Window.App
+import Window.Screen
 import LeanGtk.Driver.Run
 
 namespace Lean2048.Window
@@ -52,32 +53,40 @@ def authority : IO (Option String) := do
 
 /-- Open the saved game, or begin a new one, and show the window until it is closed. -/
 def run (stopAfter : Option Nat := none) (statistics : Bool := false) : IO UInt32 := do
-  let look ← readLook 1
+  let authority ← authority
+  let zoom ← askZoom authority
+  let look ← readLook (zoom.getD 1)
   let first : Model := { app := { game := ← openGame, since := 0 }, now := 0, notice := ← notice.get }
   let stats ← Driver.run (program look first)
     { size := windowSize, background := rgba cream, applicationName := "Lean 2048"
-      authority := ← authority
+      authority
+      scale := zoom.bind Scale.ofRat?
       stopAfter := stopAfter.map (· * 1000000000) } perform
   if statistics then IO.println s!"{repr stats}"
   return stats.code
 
 def usage : String :=
-"Lean 2048, the game 2048 with its rules written and proved in Lean 4.
+s!"Lean 2048 {version}: the number puzzle 2048, with rules that are proved in Lean 4.
 
-  lean-2048                 open the window
-  lean-2048 --headless      play from standard input, for the tests
-  lean-2048 --measure N     open the window for N seconds and print how many pictures were drawn
+Usage: lean-2048 [--help | -h | --version]
 
-This is a remake, not the official version. The original 2048 was created by Gabriele Cirulli
-(https://github.com/gabrielecirulli/2048, MIT licence), who is not involved in this remake.
-Font: Clear Sans, (c) 2012 Intel Corporation, Apache License 2.0."
+Without an option the game opens in a window. Arrow keys, W A S D or H J K L move the tiles,
+R starts a new game at once, F1 shows the version. The game is saved
+after every move.
+
+  --help      show this text
+  --version   show the version
+  --headless  play a script from standard input, without a window (for SRC/TEST)"
 
 def main (args : List String) : IO UInt32 := do
   match args with
   | [] => run
   | ["--headless"] => headless; return 0
+  | ["--help"] | ["-h"] => IO.println usage; return 0
+  | ["--version"] => IO.println s!"Lean 2048 {version}"; return 0
+  -- Not in the help, for tests: the window for some seconds, then how many pictures were drawn.
   | ["--measure", n] => run (some (n.toNat?.getD 5)) true
-  | ["--help"] => IO.println usage; return 0
-  | _ => IO.eprintln usage; return 2
+  | [option] => IO.eprintln s!"Lean 2048: unknown option \"{option}\"\n\n{usage}"; return 2
+  | _ => IO.eprintln s!"Lean 2048: give at most one option\n\n{usage}"; return 2
 
 end Lean2048.Window

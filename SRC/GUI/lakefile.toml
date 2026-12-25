@@ -1,5 +1,5 @@
 name = "lean2048gui"
-version = "0.1.1"
+version = "1.0.0"
 defaultTargets = ["Window", "lean-2048"]
 
 # The window of Lean 2048 on lean-gtk, a GUI toolkit written in Lean. The game itself is the package in SRC/LEAN,
@@ -22,3 +22,8 @@ globs = ["Window.+"]
 name = "lean-2048"
 srcDir = "apps"
 root = "Lean2048"
+
+[[lean_exe]]
+name = "picture-test"
+srcDir = "test"
+root = "Picture"

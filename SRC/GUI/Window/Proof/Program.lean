@@ -44,8 +44,9 @@ theorem click_finds (a : App) (now : Nat) {b : Button} (there : b ∈ buttons a.
     rw [only c (List.mem_of_find?_eq_some h) (by simpa using List.find?_some h)]
 
 /-- A click on a button that is on the screen does what the button says, all the way from lean-gtk's report of the mouse:
-the program asks for random numbers, and when they come, the game takes the step of that button. -/
-theorem click_on_a_button_works (m : Model) (e : Event) (x y : Len)
+the program asks for random numbers, and when they come, the game takes the step of that button. (While the text about the
+app is open, a click only closes it.) -/
+theorem click_on_a_button_works (m : Model) (closed : m.about = false) (e : Event) (x y : Len)
     (up : ∃ click : PointerEvent, e.raw = .pointer click ∧ click.action = .up 1 ∧ click.position = ⟨x, y⟩)
     {b : Button} (there : b ∈ buttons m.app.game (m.now - m.app.since))
     (on : b.covers (hundredths x) (hundredths y) = true) :
@@ -59,12 +60,12 @@ theorem click_on_a_button_works (m : Model) (e : Event) (x y : Len)
     simp only [ofPointer, h₁]
   have act := click_finds m.app m.now there on
   refine ⟨.click (hundredths x) (hundredths y), ?_, fun r => ?_⟩
-  · simp [msg, update, act]
+  · simp [msg, update, act, closed]
   · simp [update, App.handle, act]
 
 /-- The arrow keys move the tiles, all the way from lean-gtk's report of the key, if Shift, Control, Alt and the Windows
-key are not held down. -/
-theorem arrow_keys_work (m : Model) (e : KeyEvent) (down : e.down = true)
+key are not held down. (While the text about the app is open, a key only closes it.) -/
+theorem arrow_keys_work (m : Model) (closed : m.about = false) (e : KeyEvent) (down : e.down = true)
     (free : e.modifiers.shift = false ∧ e.modifiers.control = false ∧ e.modifiers.alt = false ∧
       e.modifiers.meta = false)
     {d : Dir} (pressed : (e.logical, d) ∈ [(LogicalKey.up, Dir.up), (.down, .down), (.left, .left), (.right, .right)]) :
@@ -78,7 +79,10 @@ theorem arrow_keys_work (m : Model) (e : KeyEvent) (down : e.down = true)
     simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at pressed
     rcases pressed with ⟨h, rfl⟩ | ⟨h, rfl⟩ | ⟨h, rfl⟩ | ⟨h, rfl⟩ <;> simp [App.actionOf, held, h, keyName, keyAction]
   refine ⟨.key (keyName e.logical) .linux (heldNumber e.modifiers), ?_, fun r => ?_⟩
-  · simp [ofKey, down, update, act]
+  · have other : e.logical ≠ .function 1 := by
+      simp only [List.mem_cons, Prod.mk.injEq, List.not_mem_nil, or_false] at pressed
+      rcases pressed with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ <;> simp [h]
+    simp [ofKey, down, other, update, act, closed]
   · simp [update, App.handle, act]
 
 /-! ### What the program asks for -/
@@ -91,8 +95,10 @@ theorem update_asks (msg : Msg) (m : Model) :
   | input i =>
     simp only [update] at hc
     split at hc
-    · exact .inl ⟨i, List.mem_singleton.1 hc⟩
     · simp at hc
+    · split at hc
+      · exact .inl ⟨i, List.mem_singleton.1 hc⟩
+      · simp at hc
   | reply r =>
     cases r with
     | rolled i r =>
@@ -103,6 +109,7 @@ theorem update_asks (msg : Msg) (m : Model) :
         exact .inr ⟨List.mem_singleton.1 hc, h⟩
     | saved notice => simp [update] at hc
   | time now => simp [update] at hc
+  | about => simp [update] at hc
   | nothing => simp [update] at hc
 
 /-- Every change of the game is saved at once: when a message changes the game, the program asks to save exactly the new
@@ -116,8 +123,9 @@ theorem every_change_is_saved (msg : Msg) (m : Model) (changed : (update msg m).
       simp only [update] at changed ⊢
       simp [changed]
     | saved notice => simp [update] at changed
-  | input i => simp [update] at changed
+  | input i => simp only [update] at changed; split at changed <;> simp at changed
   | time now => simp [update] at changed
+  | about => simp [update] at changed
   | nothing => simp [update] at changed
 
 /-! ### Every use of the program -/
@@ -172,8 +180,9 @@ theorem update_run (msg : Msg) (m : Model) : ∃ reports, (update msg m).1.app =
     cases r with
     | rolled i r => exact ⟨[(i, m.now, r)], rfl⟩
     | saved notice => exact ⟨[], rfl⟩
-  | input i => exact ⟨[], rfl⟩
+  | input i => exact ⟨[], by simp only [update]; split <;> rfl⟩
   | time now => exact ⟨[], rfl⟩
+  | about => exact ⟨[], rfl⟩
   | nothing => exact ⟨[], rfl⟩
 
 theorem after_run (messages : List Msg) (m : Model) : ∃ reports, (m.after messages).app = m.app.run reports := by
@@ -192,15 +201,15 @@ are always those the program made for such a state, never for a half-finished on
 theorem window_always_plays_by_the_rules {look : Look} {saved : String} {r : Rolls} {now : Nat}
     {notice : Option String} {machine : Windows.Machine Model Msg Fx Reply lim} {messages : List Msg}
     {asked : List (Cmd Msg Fx)}
-    (used : Used look ⟨{ game := start saved r, since := now }, now, notice⟩ machine messages asked) :
+    (used : Used look { app := { game := start saved r, since := now }, now, notice } machine messages asked) :
     Reachable machine.state.model.app.game ∧
     ∃ shown : Model, Reachable shown.app.game ∧ ∀ first, (program look first).windows shown lim
       machine.state.cfg.context.scale = .ok machine.state.declared := by
   obtain ⟨seen, records, slots, run, rfl, rfl⟩ := used
   have reach : ∀ messages, Reachable
-      (Model.after ⟨{ game := start saved r, since := now }, now, notice⟩ messages).app.game := by
+      (Model.after { app := { game := start saved r, since := now }, now, notice } messages).app.game := by
     intro messages
-    obtain ⟨reports, h⟩ := after_run messages ⟨{ game := start saved r, since := now }, now, notice⟩
+    obtain ⟨reports, h⟩ := after_run messages { app := { game := start saved r, since := now }, now, notice }
     rw [h]; exact app_always_plays_by_the_rules saved r now reports
   constructor
   · rw [(Proofs.window_runtime_run _ _ _ _ _ _ _ _ _ _ _ run).1]

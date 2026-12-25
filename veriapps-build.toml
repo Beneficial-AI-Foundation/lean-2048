@@ -15,14 +15,15 @@ src_dir = "SRC/LEAN"
 modules = ["CODE.Main", "SPEC.Rules", "PROOF.All"]
 exe_root = "CODE.Main"
 
-# Linux: Debian 12 with Lean in /opt/lean and the sources in /deps. Builds Tcl/Tk, checks the proofs and their
-# axioms, builds the program, plays games through it and packs it.
+# Linux: Debian 12 with Lean in /opt/lean and the sources in /deps. Builds lean-gtk, checks the proofs and their
+# axioms, builds the program with its window on lean-gtk (SRC/GUI), tests its pictures, plays games through it and
+# packs it. The certificate is about SRC/LEAN; the eight claims about the window are checked by this build only.
 [build]
-system_packages = ["gcc", "make", "python3", "libx11-dev", "libxft-dev"]
+system_packages = ["gcc", "python3"]
 steps = ["bash SRC/PACKAGE/build_linux.sh /deps /out"]
 
-# macOS: the same on Apple silicon with the Xcode Command Line Tools; also builds GMP and libuv, because Lean's own
-# copies need a newer macOS.
+# macOS: the window is made with Tcl/Tk (SRC/NATIVE), on Apple silicon with the Xcode Command Line Tools; also builds
+# GMP and libuv, because Lean's own copies need a newer macOS.
 [platform.macos-arm64]
 platform = "darwin/arm64"
 os = "macOS 15 on Apple silicon"
@@ -36,7 +37,7 @@ reproducible = true
 signing = "ad hoc; whoever releases the app signs it"
 steps = ["bash SRC/PACKAGE/build_macos.sh {deps} {out}"]
 
-# Windows: the same with the C compiler of MSYS2 (CLANG64) and an embedded Python.
+# Windows: the window is made with Tcl/Tk (SRC/NATIVE), with the C compiler of MSYS2 (CLANG64) and an embedded Python.
 [platform.windows-x86_64]
 platform = "windows/amd64"
 os = "Windows Server 2022 x86_64 (Windows 10 1903 or later works)"
@@ -49,17 +50,27 @@ steps = ['powershell -NoProfile -ExecutionPolicy Bypass -File SRC\PACKAGE\build_
 output = "Lean2048-windows-x86_64.zip"
 reproducible = true
 
+# lean-gtk at its tag v1.0.0-rc1, as GitHub packs this commit.
+[[source]]
+name = "lean-gtk"
+version = "cbd1e9e317af28809b3c39671e57aa37ce20b222"
+file = "lean-gtk-cbd1e9e317af28809b3c39671e57aa37ce20b222.tar.gz"
+sha256 = "9531aa0cc157b79cd317c2f20d0cfc9c8b9af8079c3b406de5a0f13e17d3b6a5"
+platforms = ["linux-x86_64"]
+
 [[source]]
 name = "tcl"
 version = "9.0.4"
 file = "tcl9.0.4-src.tar.gz"
 sha256 = "d0aed49230bc02a65c1e0229e65f34590a4b037ec40d546f32573b467f7551ea"
+platforms = ["macos-arm64", "windows-x86_64"]
 
 [[source]]
 name = "tk"
 version = "9.0.4"
 file = "tk9.0.4-src.tar.gz"
 sha256 = "d7a146d2917eb8b5cc95276dbf0e3d03c7464d2b19c1675357857c989301dbb4"
+platforms = ["macos-arm64", "windows-x86_64"]
 
 [[source]]
 name = "gmp"

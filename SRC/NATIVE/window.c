@@ -28,7 +28,7 @@
 #define RESOURCES "/../share/lean-2048"
 #endif
 
-#define VERSION "0.1.1"
+#define VERSION "1.0.0"
 
 /* From Lean: the compiled CODE/Main.lean and its three entry points. */
 void lean_initialize_runtime_module(void);

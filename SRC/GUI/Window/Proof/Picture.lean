@@ -168,10 +168,10 @@ theorem place_is_the_window (scale : Scale) :
 
 theorem windowAt_one : windowAt .one = wholeWindow := by decide +kernel
 
-/-- What is on the screen is exactly the drawing of the current state. When lean-gtk paints the window, every pixel of the
-window gets the colour that the drawing commands for the state of the game give it, and no pixel outside the window
-changes. This holds for every scale of the screen, for every part of the window that is painted (`region`), and whatever
-was there before. -/
+/-- What lean-gtk paints is exactly the drawing of the current state. When its painter makes the picture of the window,
+every pixel of the window gets the colour that the app's drawing commands for the state of the game give it, and no pixel
+outside the window changes. This holds for every zoom, for every part of the window that is painted (`region`), and
+whatever was there before. How the picture gets from lean-gtk to the screen is not part of this claim. -/
 theorem picture_is_the_drawing_of_the_state {look : Look} {m : Model} {settings : Snapshot.Context lim}
     {frame : Snapshot.Frame Model Msg Fx lim} (pictured : Pictured look m settings frame) (region : IRegion)
     (before : Surface) (p : Px) (there : region.contains ⟨p.1, p.2⟩ ∧ before.InB p.1 p.2) :
@@ -222,7 +222,7 @@ theorem picture_is_the_drawing_of_the_state {look : Look} {m : Model} {settings 
   · intro h
     rw [ite_eq_right (show ¬ (windowAt settings.scale).contains _ from h)]; split <;> rfl
 
-/-- The picture is complete: at normal size every pixel of the window that is painted gets a new colour that does not
+/-- The picture is complete: at normal size (zoom 1) every pixel of the window that is painted gets a new colour that does not
 depend on the old one, so nothing of an older picture shines through. -/
 theorem picture_covers_the_window {look : Look} {m : Model} {settings : Snapshot.Context lim}
     {frame : Snapshot.Frame Model Msg Fx lim} (pictured : Pictured look m settings frame)
@@ -237,15 +237,15 @@ theorem picture_covers_the_window {look : Look} {m : Model} {settings : Snapshot
 theorem strips_are_inside : ∀ cell ∈ allCells, (strip cell).x0 ≥ 0 ∧ (strip cell).x1 ≤ 580 ∧ (strip cell).y0 ≥ 0 ∧
     (strip cell).y1 ≤ 816 := by decide
 
-/-- A tile on the screen has the colour that belongs to its number. This is about the pixels themselves: when lean-gtk
-paints the window, every pixel of a strip in the upper left part of the tile, above the number, gets exactly this
-colour, whatever the letters look like and whatever was there before. This is for a window at normal size, from 0.6
-seconds after the last action, as long as no message lies over the board. -/
+/-- A resting tile has the colour that belongs to its number. This is about the pixels that lean-gtk paints: every pixel
+of a strip in the upper left part of the tile (60 pixels wide and 11 high, above the number) gets exactly this colour,
+whatever the letters look like and whatever was there before. This is for a window at normal size (zoom 1), from 0.6
+seconds after the last action, as long as neither a message nor the text about the app lies over the board. -/
 theorem tiles_have_the_colour_of_their_number {look : Look} {m : Model} {settings : Snapshot.Context lim}
     {frame : Snapshot.Frame Model Msg Fx lim} (pictured : Pictured look m settings frame)
     (normal : settings.scale = .one) (still : 600 ≤ m.now - m.app.since)
     (clear : m.now - m.app.since ≤ messageStart ∨ (m.app.game.over = false ∧ m.app.game.won = false))
-    {cell : Nat × Nat} (on : OnBoard cell) (tile : cellAt m.app.game.board cell ≠ 0) {p : Px}
+    (closed : m.about = false) {cell : Nat × Nat} (on : OnBoard cell) (tile : cellAt m.app.game.board cell ≠ 0) {p : Px}
     (hp : In (strip cell) p) (region : IRegion) (before : Surface)
     (there : region.contains ⟨p.1, p.2⟩ ∧ before.InB p.1 p.2) :
     Shows ((frame.painted.render region before).get p.1 p.2) (tileColor (cellAt m.app.game.board cell)) := by
@@ -255,7 +255,7 @@ theorem tiles_have_the_colour_of_their_number {look : Look} {m : Model} {setting
     simp only [In, GRect.contains, wholeWindow] at hp ⊢
     omega
   rw [(picture_is_the_drawing_of_the_state pictured region before p there).1 inside, normal]
-  have e := tile_colour look m still clear on tile hp (before.get p.1 p.2)
+  have e := tile_colour look m still clear closed on tile hp (before.get p.1 p.2)
   exact e ▸ ⟨rfl, rfl, rfl, rfl⟩
 
 end Lean2048.Window
