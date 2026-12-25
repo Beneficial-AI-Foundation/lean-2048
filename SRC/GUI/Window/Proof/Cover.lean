@@ -93,4 +93,7 @@ theorem box_colour {r : Rect} {radius : Len} {block : IRect} {ink : Rgba} (solid
   simp only [DisplayList.denote, DisplayList.eval, full, ↓reduceIte, DisplayList.draw, DisplayList.samplePaint,
     coverage_of_fills h hp, Rgba.premulChan_opaque, Rgba.modulate_full, over₈_opaque ink _ solid]
 
+theorem rgba_solid (c : Color) : (rgba c).a = 255 := by
+  simp [rgba, Rgba.ofRgb]
+
 end Lean2048.Window

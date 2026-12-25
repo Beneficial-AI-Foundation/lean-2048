@@ -100,6 +100,7 @@ proofs are about.
 | `SRC/LEAN/SPEC/Challenge` | the 40 claims, each with an explanation in plain English |
 | `SRC/LEAN/PROOF` | the proofs |
 | `SRC/NATIVE` | the window, in C and Tcl/Tk, the same for all three systems |
+| `SRC/GUI` | a second window, on the Lean toolkit lean-gtk, not released yet: see its [README](SRC/GUI/README.md) |
 | `SRC/TEST` | programs that play many games through the app and check every step |
 | `SRC/PACKAGE` | the scripts that build the app for each system |
 
