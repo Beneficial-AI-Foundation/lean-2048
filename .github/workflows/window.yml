@@ -1,0 +1,80 @@
+# The window on lean-gtk on macOS and Windows: build it, play in it on a real screen, and keep pictures of the screen.
+# The released packages do not come from here.
+name: window on macOS and Windows
+on:
+  pull_request:
+    paths: ["SRC/GUI/**", "SRC/LEAN/**", ".github/workflows/window.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: window-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-aarch64-apple-darwin.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          echo "27af24edeace839730e8c9119783f12d5f694327d4771605021ca09db1ab0a87  $RUNNER_TEMP/elan.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the app
+        run: bash SRC/GUI/macos.sh "$PWD/app"
+      - name: Compare every picture in the window with what was drawn
+        run: LEAN2048_DATA="$RUNNER_TEMP/measure" "app/Lean 2048.app/Contents/MacOS/lean-2048" --measure 3
+      - name: Play
+        run: python3 SRC/GUI/test/window.py "app/Lean 2048.app/Contents/MacOS/lean-2048" pictures
+      - name: Pack
+        if: ${{ !cancelled() }}
+        run: ditto -c -k --keepParent "app/Lean 2048.app" pictures/app.zip
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: macos
+          path: pictures
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean, python3 and the compiler of lean-gtk's window code
+        run: |
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-pc-windows-msvc.zip -o "$RUNNER_TEMP/elan.zip"
+          echo "63f50605424284927799702347e2bdbd99d017b9d80ae083c65ee2189c4caf75 *$(cygpath -u "$RUNNER_TEMP")/elan.zip" | sha256sum -c -
+          (cd "$RUNNER_TEMP" && /c/Windows/System32/tar.exe -xf elan.zip && ./elan-init.exe -y --default-toolchain none)
+          cygpath -w "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          dir="$(dirname "$(command -v python)")"
+          [ -e "$dir/python3.exe" ] || cp "$dir/python.exe" "$dir/python3.exe"
+          cygpath -w "$dir" >> "$GITHUB_PATH"
+          [ -x /c/msys64/clang64/bin/clang.exe ] ||
+            /c/msys64/usr/bin/bash -lc 'pacman -Sy --noconfirm --needed mingw-w64-clang-x86_64-clang'
+      - name: Build the program
+        run: |
+          cd SRC/GUI
+          lake build lean-2048
+          mkdir -p ../../app/fonts
+          cp ../../assets/fonts/ClearSans-*.ttf ../../app/fonts/
+          python3 .lake/packages/lean-gtk/scripts/win-program.py .lake/build/bin/lean-2048.exe ../../app/Lean2048.exe \
+            --name "Lean 2048" --version 1.0.0 --icon ../../assets/icon/lean-2048.ico
+      - name: Play
+        run: python3 SRC/GUI/test/window.py app/Lean2048.exe pictures
+      - name: Keep the program
+        if: ${{ !cancelled() }}
+        run: mkdir -p pictures && cp -r app pictures/
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: windows
+          path: pictures
