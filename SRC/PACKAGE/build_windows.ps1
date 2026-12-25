@@ -41,8 +41,8 @@ function Invoke-Checked([string] $What, [scriptblock] $Block) {
 Write-Host '==> Checking the sources'
 $Files = @{}
 $Recipe = [IO.File]::ReadAllText((Join-Path $Source 'veriapps-build.toml'))
-foreach ($m in [regex]::Matches($Recipe, 'file = "([^"]+)"\s+sha256 = "([0-9a-f]{64})"(\s+platforms = \["macos-arm64"\])?')) {
-    if ($m.Groups[3].Success) { continue }
+foreach ($m in [regex]::Matches($Recipe, 'file = "([^"]+)"\s+sha256 = "([0-9a-f]{64})"(?:\s+platforms = \[([^\]]*)\])?')) {
+    if ($m.Groups[3].Success -and $m.Groups[3].Value -notmatch 'windows-x86_64') { continue }
     $name = $m.Groups[1].Value
     $hit = Get-ChildItem -LiteralPath $Deps -Recurse -Depth 1 -File -Filter $name | Select-Object -First 1
     if (-not $hit) { throw "Missing $name in $Deps" }

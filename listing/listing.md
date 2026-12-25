@@ -50,8 +50,8 @@ statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
 
 - Every pixel lean-gtk paints is the one that the drawing commands for the current game give, and nothing is painted
   outside the window. At normal size nothing of an older picture stays.
-- At normal size, a strip in the upper left part of each resting tile has exactly the colour that belongs to its number, unless a message
-  or the text about the app lies over the board.
+- At normal size, a strip in the upper left part of each resting tile has exactly the colour that belongs to its
+  number, unless a message or the text about the app lies over the board.
 - A click on a button does what the button says, and the arrow keys move the tiles, from lean-gtk's report of the
   mouse or the key to the step of the game.
 - Every change of the game asks to be saved at once. Besides its window, the program asks lean-gtk only for random
@@ -75,14 +75,18 @@ network only. Until both marks are gone, read "proved" on this page as "checked 
 - Saving is tested on the real disk in every build: damaged files and two running copies of the app. The test for a full
   disk (`SRC/TEST/saving.py`) was run by hand on Linux; the builds do not run it.
 - On Linux every build also looks at the pixels of 36 pictures, at six sizes of the window.
-- @WINDOW@
+- The Linux window was also tried by hand on virtual screens of several sizes, with key presses, and screenshots were
+  looked at. It was not tried on a real monitor. The windows on Mac and Windows are made as in version 0.1.1 and were not
+  tried again; playing and saving are tested there without the window.
 
 ## What is trusted
 
 Not proved, but trusted, on all systems: that the letters look right, the glow around high tiles, the colours while
-something moves or fades, and how new and merged tiles grow; keyboard and mouse; the clock; the random numbers of the operating system (the proofs show that every cell and every tile size gets
-its fair share of the numbers' values, not that the numbers are random); the line about saving that the window shows above the board, and reading and
-writing the file on the disk; the Lean proof checker, the compiler and the operating system. Also trusted: that each statement says what its plain-English text says.
+something moves or fades, and how new and merged tiles grow; keyboard and mouse; the clock; the random numbers of the
+operating system (the proofs show that every cell and every tile size gets its fair share of the numbers' values, not
+that the numbers are random); the line about saving that the window shows above the board, and reading and writing the
+file on the disk; the Lean proof checker, the compiler and the operating system. Also trusted: that each statement
+says what its plain-English text says.
 
 On Mac and Windows also: all colours, what is drawn on top of what, turning the picture into drawing commands, reading
 what the window reports, when the app saves, and the window itself (Tcl/Tk). On Linux also: the colours outside the strips
@@ -119,9 +123,10 @@ cannot read is kept next to it as game.bad (or game-2.bad and so on).
 
 ## What's new in 1.0.0
 
-On Linux the window is now drawn by lean-gtk, a toolkit written in Lean, with eight proved claims of its own. The game,
-its rules and your saved game are the same. On Linux the mouse pointer no longer becomes a hand over a button, F1 shows
-the text about the app over the board, and an app that was only unpacked shows no icon in the task bar. On Mac and Windows only the version number changed.
+On Linux the window is now drawn by lean-gtk, a toolkit written in Lean, with eight proved claims of its own. The
+game, its rules and your saved game are the same. On Linux the mouse pointer no longer becomes a hand over a button,
+F1 shows the text about the app over the board, and an app that was only unpacked shows no icon in the task bar. On
+Mac and Windows only the version number changed.
 
 ## What's new in 0.1.1
 
