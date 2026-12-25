@@ -7,8 +7,8 @@ There is no C code of our own here.
 **What is released:** on Linux this window. On macOS and Windows still the one made with Tcl/Tk (`../NATIVE`); this one can
 be built there and tried, see "macOS and Windows".
 
-lean-gtk is taken at commit `fec3dca` of its branch `for-lean-2048`: its main branch of 25 December 2026 with seven changes
-that this window needs or profits from and that are not merged yet (pull requests 27, 28, 29, 30, 34, 35 and 36 there). Before a release the pin
+lean-gtk is taken at commit `fc92302` of its branch `for-lean-2048`: its main branch of 25 December 2026 with eight changes
+that this window needs or profits from and that are not merged yet (pull requests 27, 28, 29, 30, 34, 35, 36 and 37 there). Before a release the pin
 must move to a commit of its main branch.
 
 ```sh
