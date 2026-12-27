@@ -51,7 +51,7 @@ statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
 - Every pixel lean-gtk paints is the one that the drawing commands for the current game give, and nothing is painted
   outside the window. At normal size nothing of an older picture stays.
 - At normal size, a strip in the upper left part of each resting tile has exactly the colour that belongs to its
-  number, unless a message or the text about the app lies over the board.
+  number, unless a message lies over the board or the text about the app is open.
 - A click on a button does what the button says, and the arrow keys move the tiles, from lean-gtk's report of the
   mouse or the key to the step of the game.
 - Every change of the game asks to be saved at once. Besides its window, the program asks lean-gtk only for random
@@ -90,8 +90,8 @@ says what its plain-English text says.
 
 On Mac and Windows also: all colours, what is drawn on top of what, turning the picture into drawing commands, reading
 what the window reports, when the app saves, and the window itself (Tcl/Tk). On Linux also: the colours outside the strips
-named above and at other sizes than the normal one, the text about the app, lean-gtk's C code and its drivers, the way
-from its picture to the screen, and the display server.
+named above and at other sizes than the normal one, the text about the app and its window, the shape of the mouse
+pointer, lean-gtk's C code and its drivers, the way from its picture to the screen, and the display server.
 
 ## Requirements
 
@@ -124,9 +124,7 @@ cannot read is kept next to it as game.bad (or game-2.bad and so on).
 ## What's new in 1.0.0
 
 On Linux the window is now drawn by lean-gtk, a toolkit written in Lean, with eight proved claims of its own. The
-game, its rules and your saved game are the same. On Linux the mouse pointer no longer becomes a hand over a button,
-F1 shows the text about the app over the board, and an app that was only unpacked shows no icon in the task bar. On
-Mac and Windows only the version number changed.
+game, its rules and your saved game are the same. On Mac and Windows only the version number changed.
 
 ## What's new in 0.1.1
 

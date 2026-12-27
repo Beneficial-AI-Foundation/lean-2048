@@ -7,10 +7,10 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "cbd1e9e317af28809b3c39671e57aa37ce20b222",
+   "rev": "80ba5210b368e99f1cd76c64aed1203701b79446",
    "name": "\u00ablean-gtk\u00bb",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "cbd1e9e317af28809b3c39671e57aa37ce20b222",
+   "inputRev": "80ba5210b368e99f1cd76c64aed1203701b79446",
    "inherited": false,
    "configFile": "lakefile.lean"
   }

@@ -50,12 +50,12 @@ steps = ['powershell -NoProfile -ExecutionPolicy Bypass -File SRC\PACKAGE\build_
 output = "Lean2048-windows-x86_64.zip"
 reproducible = true
 
-# lean-gtk at its tag v1.0.0-rc1, as GitHub packs this commit.
+# lean-gtk, for now a commit of its branch local-notation (pull request 53 there), as GitHub packs this commit.
 [[source]]
 name = "lean-gtk"
-version = "cbd1e9e317af28809b3c39671e57aa37ce20b222"
-file = "lean-gtk-cbd1e9e317af28809b3c39671e57aa37ce20b222.tar.gz"
-sha256 = "9531aa0cc157b79cd317c2f20d0cfc9c8b9af8079c3b406de5a0f13e17d3b6a5"
+version = "80ba5210b368e99f1cd76c64aed1203701b79446"
+file = "lean-gtk-80ba5210b368e99f1cd76c64aed1203701b79446.tar.gz"
+sha256 = "9673b6e7a65903982d15642fbaeddd12ead55ac00e6527e7cac44674110aefa1"
 platforms = ["linux-x86_64"]
 
 [[source]]
