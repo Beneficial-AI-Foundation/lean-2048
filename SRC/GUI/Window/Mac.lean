@@ -10,14 +10,10 @@ namespace Lean2048.Window
 
 open LeanGtk
 
-/-- The menu "Game" in the menu bar. lean-gtk leaves the menu with the name of the app empty, so About and Quit are here
-too. -/
-def macMenu : MenuCommands.Table (Option Msg) :=
+/-- The menu "Game" in the menu bar. The menu with the name of the app, with About, Hide and Quit, comes from lean-gtk. -/
+def macMenu : MenuCommands.Table Msg :=
   MenuCommands.build () [
-    { group := "Game", key := "new", title := "New Game", message := some (.input (.key "r" .linux 0)) },
-    { group := "Game", key := "about", title := "About Lean 2048", message := some .about },
-    { group := "Game", key := "quit", title := "Quit Lean 2048", message := none
-      shortcut := some { key := .character 'q', «meta» := true } }]
+    { group := "Game", key := "new", title := "New Game", message := .input (.key "r" .linux 0) }]
 
 /-- Show the window until it is closed. -/
 def runMac (stopAfter : Option Nat) (statistics : Bool) : IO UInt32 := do
@@ -27,7 +23,7 @@ def runMac (stopAfter : Option Nat) (statistics : Bool) : IO UInt32 := do
       stopAfter := stopAfter.map (· * 1000000000)
       -- With --measure every picture is read back from the window and compared.
       checkFrames := statistics }
-    perform (services := { menu := some fun _ => macMenu })
+    perform (services := { menu := some fun _ => macMenu, about := some .about })
   if statistics then IO.println s!"{repr stats}"
   return stats.code
 

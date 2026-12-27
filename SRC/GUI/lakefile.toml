@@ -3,7 +3,7 @@ version = "1.0.0"
 defaultTargets = ["Window", "lean-2048"]
 
 # The window of Lean 2048 on lean-gtk, a GUI toolkit written in Lean. The game itself is the package in SRC/LEAN,
-# which needs nothing but Lean. lean-gtk is taken at one exact commit, its tag v1.0.0-rc1.
+# which needs nothing but Lean. lean-gtk is taken at one exact commit of its main branch, newer than its tag v1.0.0-rc1.
 
 [[require]]
 name = "lean2048"
@@ -12,7 +12,7 @@ path = "../LEAN"
 [[require]]
 name = "lean-gtk"
 git = "https://github.com/Beneficial-AI-Foundation/lean-gtk"
-rev = "fc92302b26dd78e9196efbe9bd234544f18b3e4c"
+rev = "1a8751e4cffc647aa598a126f527b686dc17e112"
 
 [[lean_lib]]
 name = "Window"

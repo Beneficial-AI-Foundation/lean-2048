@@ -1,10 +1,12 @@
-"""Play in the real window on macOS or Windows and keep pictures of the screen.
+"""Play in the real window on Linux, macOS or Windows and keep pictures of the screen, with the mouse pointer.
 
     python3 SRC/GUI/test/window.py PROGRAM PICTURES
 
 PROGRAM is the program itself (on a Mac the file in Contents/MacOS). Needs a screen, and on a Mac the permission to send
-keys and to record the screen, which the machines of GitHub Actions give.
+keys and to record the screen, which the machines of GitHub Actions give. On Linux it needs an X display with a window
+manager, and xdotool, wmctrl, xwininfo, xprop, ImageMagick and Pillow.
 """
+import os
 import pathlib
 import subprocess
 import sys
@@ -13,8 +15,9 @@ import time
 
 program, pictures = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2])
 pictures.mkdir(parents=True, exist_ok=True)
-MAC = sys.platform == "darwin"
+MAC, LINUX = sys.platform == "darwin", sys.platform == "linux"
 NEW_GAME = (47562, 14000)  # hundredths of the usual window: inside the button "New Game", see `newGameButton` in CODE/Draw.lean
+BOARD = (29000, 45000)  # no button here
 
 
 def need(ok, what):
@@ -58,22 +61,123 @@ if MAC:
     def key(name):
         script(f'tell application "System Events" to key code {KEYS[name]}')
 
-    def click(x, y):
+    def mouse(x, y, kinds):
         subprocess.run(["osascript", "-l", "JavaScript", "-e", f"""
             ObjC.import("CoreGraphics");
-            for (const kind of [5, 1, 2]) {{  // move, press, release
+            for (const kind of {kinds}) {{
                 $.CGEventPost(0, $.CGEventCreateMouseEvent(null, kind, $.CGPointMake({x}, {y}), 0));
                 delay(0.1);
             }}"""], check=True, timeout=60)
+
+    def move(x, y):
+        mouse(x - 3, y, [5])
+        mouse(x, y, [5])
+
+    def click(x, y):
+        mouse(x, y, [5, 1, 2])  # move, press, release
+
+    def hand():
+        """Whether the system shows a hand. Its picture is compared, because macOS gives no name."""
+        answer = subprocess.run(["osascript", "-l", "JavaScript", "-e", """
+            ObjC.import("AppKit");
+            const now = $.NSCursor.currentSystemCursor, spot = c => c.hotSpot.x + "," + c.hotSpot.y;
+            now.isNil() ? "none" : spot(now) + " " + spot($.NSCursor.pointingHandCursor) + " " + spot($.NSCursor.arrowCursor)"""],
+            capture_output=True, text=True, timeout=60).stdout.strip()
+        print("hot spots of the pointer, a hand and an arrow:", answer, flush=True)
+        spots = answer.split()
+        return None if len(spots) != 3 else spots[0] == spots[1]
 
     def front():
         tell("set frontmost to true")
 
     def shot(name):
-        subprocess.run(["screencapture", "-x", str(pictures / (name + ".png"))], check=True)
+        subprocess.run(["screencapture", "-x", "-C", str(pictures / (name + ".png"))], check=True)
 
     def close():
         script('tell application "System Events" to keystroke "q" using command down')
+elif LINUX:
+    import ctypes
+
+    def run(*command):
+        return subprocess.run(command, capture_output=True, text=True, timeout=60).stdout.strip()
+
+    def window(title="Lean 2048"):
+        found = run("xdotool", "search", "--onlyvisible", "--name", f"^{title}$").split()
+        return found[0] if found else None
+
+    def content(title="Lean 2048"):
+        lines = [line.split(":") for line in run("xwininfo", "-id", window(title)).splitlines()]
+        info = {line[0].strip(): line[1].strip() for line in lines if len(line) == 2}
+        return [int(info[name]) for name in ("Absolute upper-left X", "Absolute upper-left Y", "Width", "Height")]
+
+    def place():
+        return content() if window() else None
+
+    KEYS = {"left": "Left", "right": "Right", "down": "Down", "up": "Up", "f1": "F1"}
+
+    def key(name):
+        run("xdotool", "key", KEYS[name])
+
+    def move(x, y):
+        run("xdotool", "mousemove", str(x), str(y))
+
+    def click(x, y):
+        run("xdotool", "mousemove", str(x), str(y), "sleep", "0.1", "click", "1")
+
+    def front():
+        run("xdotool", "windowactivate", "--sync", window())
+
+    class CursorImage(ctypes.Structure):
+        _fields_ = [("x", ctypes.c_short), ("y", ctypes.c_short), ("width", ctypes.c_ushort), ("height", ctypes.c_ushort),
+                    ("xhot", ctypes.c_ushort), ("yhot", ctypes.c_ushort), ("serial", ctypes.c_ulong),
+                    ("pixels", ctypes.POINTER(ctypes.c_ulong)), ("atom", ctypes.c_ulong), ("name", ctypes.c_char_p)]
+
+    x11, fixes = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXfixes.so.3")
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    fixes.XFixesGetCursorImage.argtypes, fixes.XFixesGetCursorImage.restype = [ctypes.c_void_p], ctypes.POINTER(CursorImage)
+    display = x11.XOpenDisplay(None)
+
+    def pointer():
+        """The picture of the mouse pointer and its corner on the screen."""
+        from PIL import Image
+        c = fixes.XFixesGetCursorImage(display).contents
+        words = [c.pixels[i] & 0xFFFFFFFF for i in range(c.width * c.height)]
+        image = Image.new("RGBA", (c.width, c.height))
+        image.putdata([(v >> 16 & 255, v >> 8 & 255, v & 255, v >> 24) for v in words])
+        return image, (c.x - c.xhot, c.y - c.yhot)
+
+    def hand():
+        """Whether the pointer is the hand of the server's cursor font (glyph 60), made here for comparison."""
+        root = x11.XDefaultRootWindow(ctypes.c_void_p(display))
+        shown = pointer()[0].tobytes()
+        small = x11.XCreateSimpleWindow(ctypes.c_void_p(display), root, 0, 0, 4000, 4000, 0, 0, 0)
+
+        class Attributes(ctypes.Structure):
+            _fields_ = [("before", ctypes.c_ulong * 10), ("override", ctypes.c_int), ("colormap", ctypes.c_ulong),
+                        ("cursor", ctypes.c_ulong)]
+        x11.XChangeWindowAttributes(ctypes.c_void_p(display), small, 1 << 9, ctypes.byref(Attributes(override=1)))
+        x11.XDefineCursor(ctypes.c_void_p(display), small, x11.XCreateFontCursor(ctypes.c_void_p(display), 60))
+        x11.XMapRaised(ctypes.c_void_p(display), small)
+        x11.XSync(ctypes.c_void_p(display), 0)
+        time.sleep(0.3)
+        wanted = pointer()[0].tobytes()
+        x11.XDestroyWindow(ctypes.c_void_p(display), small)
+        x11.XSync(ctypes.c_void_p(display), 0)
+        time.sleep(0.5)
+        return shown == wanted
+
+    def shot(name):
+        from PIL import Image
+        file = pictures / (name + ".png")
+        subprocess.run(["import", "-window", "root", str(file)], check=True)
+        image, corner = pointer()
+        with Image.open(file) as screen:
+            whole = screen.convert("RGBA")
+        whole.alpha_composite(image, (max(0, corner[0]), max(0, corner[1])))
+        whole.convert("RGB").save(file)
+
+    def close(title="Lean 2048"):
+        run("wmctrl", "-i", "-c", hex(int(window(title))))
 else:
     import ctypes
     import ctypes.wintypes as w
@@ -106,6 +210,25 @@ else:
         user.keybd_event(KEYS[name], code, extended, 0)
         user.keybd_event(KEYS[name], code, extended | 2, 0)
 
+    def move(x, y):
+        user.SetCursorPos(x - 3, y)
+        time.sleep(0.1)
+        user.SetCursorPos(x, y)
+
+    class CursorInfo(ctypes.Structure):
+        _fields_ = [("size", w.DWORD), ("flags", w.DWORD), ("cursor", w.HANDLE), ("place", w.POINT)]
+
+    def cursor():
+        info = CursorInfo(size=ctypes.sizeof(CursorInfo))
+        user.GetCursorInfo(ctypes.byref(info))
+        return info
+
+    def hand():
+        user.LoadCursorW.restype, user.LoadCursorW.argtypes = w.HANDLE, [w.HANDLE, ctypes.c_void_p]
+        info = cursor()
+        print("pointer: flags", info.flags, "handle", info.cursor, flush=True)
+        return None if info.flags != 1 else info.cursor == user.LoadCursorW(None, 32649)  # IDC_HAND
+
     def click(x, y):
         user.SetCursorPos(x, y)
         time.sleep(0.1)
@@ -117,19 +240,40 @@ else:
 
     def shot(name):
         path = str((pictures / (name + ".png")).resolve())
+        info = cursor()
+        pointer = ("" if info.flags != 1 else
+                   f"$c = New-Object Windows.Forms.Cursor ([IntPtr]{info.cursor});"
+                   f"$c.Draw($g, (New-Object Drawing.Rectangle ({info.place.x} - $c.HotSpot.X), "
+                   f"({info.place.y} - $c.HotSpot.Y), $c.Size.Width, $c.Size.Height));")
         subprocess.run(["powershell", "-NoProfile", "-Command",
                         "Add-Type -AssemblyName System.Windows.Forms, System.Drawing;"
                         "$b = [Windows.Forms.Screen]::PrimaryScreen.Bounds;"
                         "$p = New-Object Drawing.Bitmap $b.Width, $b.Height;"
-                        "[Drawing.Graphics]::FromImage($p).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size);"
+                        "$g = [Drawing.Graphics]::FromImage($p);"
+                        "$g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size);" + pointer +
                         f"$p.Save('{path}')"], check=True)
 
     def close():
         user.PostMessageW(window(), 0x10, 0, 0)
 
+
+
+def at(spot):
+    x, y, width, height = content()
+    return x + spot[0] * width // 58000, y + spot[1] * height // 81600
+
+
+def play():
+    """Some moves. One of left and right always moves something in a new game."""
+    before = saved.read_text()
+    for name in ("left", "right") * 3:
+        key(name)
+        time.sleep(0.3)
+    need(saved.read_text() != before, "the keys did not change the game")
+
+
 data = pathlib.Path(tempfile.mkdtemp())
 saved = data / "game.txt"
-import os  # noqa: E402
 process = subprocess.Popen([str(program)], env=dict(os.environ, LEAN2048_DATA=str(data)))
 try:
     until("a window", place)
@@ -139,43 +283,106 @@ try:
     x, y, width, height = content()
     print(f"content {width}x{height} at {x},{y}", flush=True)
     need(abs(width * 816 - height * 580) <= 2 * 816, f"wrong shape: {width}x{height}")
+    move(*at(BOARD))
+    time.sleep(1)
     shot("1-start")
+    need(hand() is not True, "a hand over the board")
     game = saved.read_text()
     for name in ("left", "up", "right", "down") * 6:
         key(name)
         time.sleep(0.3)
     need(saved.read_text() != game, "the keys did not change the saved game")
-    shot("2-played")
+    move(*at(NEW_GAME))
+    time.sleep(1)
+    shot("2-played-pointer-on-button")
+    need(hand() is not False, "no hand over the button")
     game = saved.read_text()
-    click(x + NEW_GAME[0] * width // 58000, y + NEW_GAME[1] * height // 81600)
+    click(*at(NEW_GAME))
     until("a new game after the click", lambda: saved.read_text() != game)
     time.sleep(1)
     shot("3-new-game")
-    key("f1")
-    time.sleep(1)
-    shot("4-about")
-    key("f1")
-    if MAC:
+
+    if LINUX:
+        about = "About Lean 2048"
+        print(run("xprop", "-id", window(), "WM_CLASS"), "| icon:",
+              run("xprop", "-id", window(), "-notype", "32c", "_NET_WM_ICON")[:60].replace("\n", " "), flush=True)
+        # Holding F1 opens the window and does not close it again.
+        run("xdotool", "keydown", "F1", "sleep", "1.5", "keyup", "F1")
+        until("the About window", lambda: window(about))
+        time.sleep(1)
+        print("About:", content(about), flush=True)
+        shot("4-about")
         game = saved.read_text()
-        for name in ("left", "right") * 3:  # One of them always moves something in a new game.
-            key(name)
-            time.sleep(0.3)
-        played = saved.read_text()
-        need(played != game, "the keys did not change the game after About")
+
+        def gone(how):
+            until(f"no About window after {how}", lambda: not window(about))
+            need(window() and process.poll() is None, f"the game went away with the About window after {how}")
+            need(saved.read_text() == game, f"{how} did something in the game")
+            time.sleep(0.5)
+
+        def opened():
+            front()
+            key("f1")
+            until("the About window again", lambda: window(about))
+            time.sleep(0.5)
+
+        run("xdotool", "windowactivate", "--sync", window(about), "key", "Return")
+        gone("a key")
+        opened()
+        x, y, width, height = content(about)
+        click(x + width // 2, y + height // 2)
+        gone("a click in it")
+        opened()
+        close(about)
+        gone("closing it")
+        opened()
+        close()
+        gone("closing the game")
+        front()
+        play()
+        shot("5-after-about")
+    else:
+        key("f1")
+        time.sleep(1)
+        shot("4-about")
+        key("f1")  # stays open
+        game = saved.read_text()
+        key("left")  # only closes the text
+        time.sleep(0.5)
+        need(saved.read_text() == game, "a key did something under the text about the app")
+        play()
+    if MAC:
         def middle(what):
             x, y, w, h = [int(n) for n in tell(f"get {{position, size}} of {what}").split(",")]
             return x + w // 2, y + h // 2
 
-        click(*middle('menu bar item "Game" of menu bar 1'))
+        def choose(menu, item, picture):
+            click(*middle(f'menu bar item "{menu}" of menu bar 1'))
+            time.sleep(1)
+            shot(picture)
+            click(*middle(f'menu item "{item}" of menu 1 of menu bar item "{menu}" of menu bar 1'))
+
+        for menu in ("Lean 2048", "Game"):
+            print(f"menu {menu}:", tell(f'get name of menu items of menu 1 of menu bar item "{menu}" of menu bar 1'), flush=True)
+        choose("Lean 2048", "About Lean 2048", "5-app-menu")
         time.sleep(1)
-        shot("5-menu")
-        click(*middle('menu item "New Game" of menu 1 of menu bar item "Game" of menu bar 1'))
-        until("a new game from the menu", lambda: saved.read_text() != played)
+        shot("6-about-from-menu")
+        key("left")
+        time.sleep(0.5)
+        game = saved.read_text()
+        choose("Game", "New Game", "7-game-menu")
+        until("a new game from the menu", lambda: saved.read_text() != game)
+        choose("Lean 2048", "Hide Lean 2048", "8-app-menu")
+        until("a hidden app", lambda: tell("get visible") == "false")
+        tell("set visible to true")
+        until("a visible app", lambda: tell("get visible") == "true")
+        front()
+        time.sleep(1)
         print("resizable:", tell('get value of attribute "AXFullScreenButton" of window 1 is not missing value'),
               flush=True)
     close()
     need(process.wait(timeout=20) == 0, f"exit status {process.returncode}")
-    print("window.py: start, keys, click, About, closing: OK")
+    print("window.py: start, keys, pointer, click, About, closing: OK")
 finally:
     try:
         shot("9-last")

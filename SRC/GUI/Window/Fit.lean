@@ -1,7 +1,7 @@
 /-
 The same program for a window whose density lean-gtk learns only when it is open, as on macOS and Windows, and which
 may have to be smaller than usual to fit on the screen. Pure. The rules, the picture and what each message does are
-those of Window/App. The claims in Challenge.lean are about `program` there; what is added here is only tested.
+those of Window/App, only the text about the app lies over the board: lean-gtk has one window there. The claims in Challenge.lean are about `program` there; what is added here is only tested.
 -/
 import Window.App
 
@@ -27,34 +27,29 @@ def glowAt (known : List (Rat × Thunk Mask)) (zoom : Rat) : Mask :=
 /-- A length `fit` times as long, in whole pixels. -/
 def shorter (fit : Rat) (l : Len) : Len := .ofPx (l.toRat * fit).floor
 
+/-- A length in the smaller window, as one in the usual window. -/
+def usual (fit : Rat) (hundredths : Int) : Int := ((hundredths : Rat) / fit).floor
+
 /-- A click in the smaller window, as one in the usual window. -/
 def ofPointerAt (fit : Rat) (e : Event) : Msg :=
   match ofPointer e with
-  | .input (.click x y) => .input (.click ((x : Rat) / fit).floor ((y : Rat) / fit).floor)
+  | .input (.click x y) => .input (.click (usual fit x) (usual fit y))
   | msg => msg
 
-/-- The program in a window `fit` times as large. A message is one of the app, or `none` to quit. -/
-def fitted (look : Look) (known : List (Rat × Thunk Mask)) (fit : Rat) (first : Model) :
-    Program Model (Option Msg) Fx Reply :=
+/-- The program in a window `fit` times as large. -/
+def fitted (look : Look) (known : List (Rat × Thunk Mask)) (fit : Rat) (first : Model) : Program Model Msg Fx Reply :=
   let size : Size := ⟨shorter fit windowSize.w, shorter fit windowSize.h⟩
   { init := (first, [])
-    update := fun msg m => match msg with
-      | none => (m, [.quit])
-      | some msg =>
-        let (m, asked) := update msg m
-        (m, asked.filterMap fun | .app fx => some (.app fx) | _ => none)
+    update
     scene := fun m =>
-      { title := "Lean 2048"
-        content := .emit { kind := .custom "Lean 2048"
-                           props := { minimum := size, clipped := true, accessibilityLabel := some "2048"
-                                      accessibilityRole := some .image
-                                      draw := some fun _ scale _ =>
-                                        let zoom := scale.factor * fit
-                                        paint { look with glow := glowAt known zoom } zoom m.shapes } }
-        options := { initial := some size, minimum := some size, maximum := some size } }
+      { title := "Lean 2048", options := fixed size
+        content := sheet size "2048"
+          (fun p => hand m (usual fit (hundredths p.x)) (usual fit (hundredths p.y))) fun factor =>
+            let zoom := factor * fit
+            paint { look with glow := glowAt known zoom } zoom (m.shapes ++ if m.about then aboutOverBoard else []) }
     subscriptions := fun m =>
-      [.rawKeys (some ∘ ofKey), .activated fun e _ => some (ofPointerAt fit e)] ++
-        if m.app.moving m.now then [.frames fun f => some (.time (f.time / 1000000))] else []
-    onEffect := fun _ r => some (some (.reply r)) }
+      [.rawKeys ofKey, .activated fun e _ => ofPointerAt fit e] ++
+        if m.app.moving m.now then [.frames fun f => .time (f.time / 1000000)] else []
+    onEffect := fun _ r => some (.reply r) }
 
 end Lean2048.Window

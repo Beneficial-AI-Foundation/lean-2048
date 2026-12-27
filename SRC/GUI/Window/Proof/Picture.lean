@@ -15,7 +15,8 @@ variable {lim : Limits}
 theorem frame_shows_the_sheet {look : Look} {first : Model} {cfg : Snapshot.Context lim}
     {old : Option (Retained Msg)} {b : Snapshot.Batch Model Msg Fx} {f : Snapshot.Frame Model Msg Fx lim}
     (built : Snapshot.buildWith Snapshot.keyed cfg (program look first) old b = .ok f) :
-    f.tree.shape = (sheet fun zoom => paint look zoom b.model.shapes).one := by
+    ∃ pointer, f.tree.shape = (sheet windowSize "2048" pointer fun zoom => paint look zoom b.model.shapes).one := by
+  refine ⟨fun p => hand b.model (hundredths p.x) (hundredths p.y), ?_⟩
   obtain ⟨_, _, h, _⟩ := Snapshot.buildWith_ok _ _ _ _ _ _ built
   simp only [Snapshot.keyed, bind, Except.bind, pure, Except.pure] at h
   split at h
@@ -26,7 +27,9 @@ theorem frame_shows_the_sheet {look : Look} {first : Model} {cfg : Snapshot.Cont
     simp only [ViewM.checked, bind, Except.bind, pure, Except.pure] at checked
     split at checked
     · contradiction
-    · cases checked; rfl
+    · cases checked
+      simp only [program]
+      split <;> rfl
 
 theorem attach_keeps {t : MeasuredTree Msg lim} {box : Box} {origin : Point} {clip : Option Rect}
     {out : LaidOut Msg lim} (h : t.attach box origin clip = .ok out) :
@@ -180,7 +183,7 @@ theorem picture_is_the_drawing_of_the_state {look : Look} {m : Model} {settings 
     (¬ In (windowAt settings.scale) p →
       (frame.painted.render region before).get p.1 p.2 = before.get p.1 p.2) := by
   obtain ⟨size, origin, clip, first, old, asked, built⟩ := pictured
-  have shape := frame_shows_the_sheet built
+  obtain ⟨_, shape⟩ := frame_shows_the_sheet built
   obtain ⟨_, _, _, _, measured, h₁, h₂, h₃, _⟩ := Snapshot.buildWith_ok _ _ _ _ _ _ built
   rw [sheet, ViewM.one_emit] at shape
   have hk : frame.tree.kind = .custom "Lean 2048" := by
@@ -249,13 +252,15 @@ theorem tiles_have_the_colour_of_their_number {look : Look} {m : Model} {setting
     (hp : In (strip cell) p) (region : IRegion) (before : Surface)
     (there : region.contains ⟨p.1, p.2⟩ ∧ before.InB p.1 p.2) :
     Shows ((frame.painted.render region before).get p.1 p.2) (tileColor (cellAt m.app.game.board cell)) := by
+  -- Not needed since that text has a window of its own.
+  have _ := closed
   have inside : In (windowAt settings.scale) p := by
     rw [normal, windowAt_one]
     have h := strips_are_inside cell (mem_allCells on)
     simp only [In, GRect.contains, wholeWindow] at hp ⊢
     omega
   rw [(picture_is_the_drawing_of_the_state pictured region before p there).1 inside, normal]
-  have e := tile_colour look m still clear closed on tile hp (before.get p.1 p.2)
+  have e := tile_colour look m still clear on tile hp (before.get p.1 p.2)
   exact e ▸ ⟨rfl, rfl, rfl, rfl⟩
 
 end Lean2048.Window

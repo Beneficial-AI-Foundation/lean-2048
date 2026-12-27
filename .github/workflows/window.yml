@@ -1,6 +1,6 @@
-# The window on lean-gtk on macOS and Windows: build it, play in it on a real screen, and keep pictures of the screen.
+# The window on lean-gtk on Linux, macOS and Windows: check its claims, build it, play in it on a real screen, and keep pictures of the screen.
 # The released packages do not come from here.
-name: window on macOS and Windows
+name: window on Linux, macOS and Windows
 on:
   pull_request:
     paths: ["SRC/GUI/**", "SRC/LEAN/**", ".github/workflows/window.yml"]
@@ -10,6 +10,43 @@ concurrency:
   group: window-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean and what the play test needs
+        run: |
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb openbox xdotool wmctrl x11-utils imagemagick python3-pil libxfixes3
+      - name: Check the 40 claims about the game and the 8 about the window
+        run: |
+          (cd SRC/LEAN && lake build)
+          (cd SRC/GUI && lake build Window lean-2048 picture-test)
+          python3 SRC/TOOLS/claims.py check
+          cd SRC/LEAN && python3 ../TOOLS/claims.py axioms lake
+          cd ../GUI && python3 ../TOOLS/claims.py window lake
+      - name: Look at the pixels of the pictures
+        run: SRC/GUI/.lake/build/bin/picture-test
+      - name: Play
+        run: |
+          export DISPLAY=:7
+          Xvfb :7 -screen 0 1400x1000x24 -nolisten tcp & sleep 2
+          openbox & sleep 2
+          /usr/bin/python3 SRC/GUI/test/window.py SRC/GUI/.lake/build/bin/lean-2048 pictures
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: linux
+          path: pictures
+
   macos:
     runs-on: macos-15
     timeout-minutes: 60

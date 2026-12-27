@@ -4,26 +4,29 @@ The program on Linux and Windows. It hands the app to lean-gtk's X11 driver, or 
 import Window.World
 import Window.Screen
 import LeanGtk.Driver.Run
+import LeanGtk.Graphics.Png.Decode
 
 namespace Lean2048.Window
 
 open LeanGtk
 
-/-- lean-gtk stops when neither `$XAUTHORITY` nor `~/.Xauthority` names a file; a display without a password has none.
-An empty name connects without a password, as other programs do. -/
-def authority : IO (Option String) := do
-  if (← IO.getEnv "XAUTHORITY").isSome then return none
-  let file := (System.FilePath.mk ((← IO.getEnv "HOME").getD ".")) / ".Xauthority"
-  return if ← file.pathExists then none else some ""
+/-- The icon of the window, from the installed package or this repository. Without it the desktop shows its own. -/
+def icon : IO (Array Image) := do
+  let here := (← IO.appPath).parent.getD "."
+  for file in [here / ".." / "share" / "icons" / "hicolor" / "512x512" / "apps" / "lean-2048.png",
+      here / ".." / ".." / ".." / ".." / ".." / "assets" / "icon" / "lean-2048.png"] do
+    try
+      if let .ok image := Png.decode .default (← IO.FS.readBinFile file) then return #[image]
+    catch _ => pure ()
+  return #[]
 
 /-- Show the window on an X11 display until it is closed. -/
 def runX11 (stopAfter : Option Nat) (statistics : Bool) : IO UInt32 := do
-  let authority ← authority
-  let zoom ← askZoom authority
+  let zoom ← askZoom
   let look ← readLook (zoom.getD 1)
   let stats ← Driver.run (program look (← firstModel))
     { size := windowSize, background := rgba cream, applicationName := "Lean 2048"
-      authority
+      windowClass := "Lean2048", icons := ← icon
       scale := zoom.bind Scale.ofRat?
       stopAfter := stopAfter.map (· * 1000000000) } perform
   if statistics then IO.println s!"{repr stats}"
