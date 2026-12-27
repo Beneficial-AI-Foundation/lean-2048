@@ -100,11 +100,11 @@ claim covers these additions; they are tested.
 | when saving fails | a line under the board | the same line, from the same code; not tried on these systems |
 
 **Seen so far**, only on the machines of GitHub Actions (macOS 15, Windows Server 2025), both with a screen of 1024 x 768 at
-density 1: start, keys, a click on New Game, F1, closing, the icon; on the Mac also the hand over New Game, About, Hide and
-New Game from the menus, and ⌘Q. The Windows machine has no mouse and shows no pointer: there the test asks which one the
-window has set. The window was therefore always the smaller one. **Not seen:** the window at full size on these
-systems, a dense screen, two screens, and a person playing on a real Mac or PC. On Linux the same test plays on a virtual
-screen of 1400 x 1000, with the window at full size.
+density 1, so the window was always the smaller one: start, keys, a click on New Game, F1, closing, the icon; on the Mac
+also the hand over New Game, About, Hide and New Game from the menus, and ⌘Q. The Windows machine has no mouse and shows no
+pointer: there the test asks which one the window has set. **Not seen:** the window at full size on these systems, a dense
+screen, two screens, and a person playing on a real Mac or PC. On Linux the same test plays on a virtual screen of
+1400 x 1000, with the window at full size.
 
 ## Notes about lean-gtk
 
