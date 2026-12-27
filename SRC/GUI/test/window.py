@@ -216,17 +216,22 @@ else:
         user.GetCursorInfo(ctypes.byref(info))
         return info
 
-    if os.environ.get("GITHUB_ACTIONS") and cursor().flags == 2:
-        # Windows hides the pointer when there is no mouse, but not while the keypad can move it (Mouse Keys). This
-        # is only for this session: nothing is written to the user's settings.
-        keys = (w.DWORD * 7)(28, 0x3, 100, 1000, 0, 0, 0)  # size, on and available, speeds
-        print("Mouse Keys:", user.SystemParametersInfoW(0x37, 28, keys, 0), flush=True)
-
     def hand():
+        """Whether the pointer is a hand. Without a mouse Windows shows none; then the one that the window has set."""
         user.LoadCursorW.restype, user.LoadCursorW.argtypes = w.HANDLE, [w.HANDLE, ctypes.c_void_p]
+        user.GetCursor.restype = w.HANDLE
+        user.GetWindowThreadProcessId.argtypes = [w.HWND, ctypes.c_void_p]
         info = cursor()
-        print("pointer: flags", info.flags, "handle", info.cursor, flush=True)
-        return None if info.flags != 1 else info.cursor == user.LoadCursorW(None, 32649)  # IDC_HAND
+        shown = info.cursor if info.flags == 1 else None
+        if shown is None:
+            user.PeekMessageW(ctypes.byref(w.MSG()), None, 0, 0, 0)  # gives this thread an input queue to attach
+            me, its = ctypes.WinDLL("kernel32").GetCurrentThreadId(), user.GetWindowThreadProcessId(window(), None)
+            if user.AttachThreadInput(me, its, True):
+                shown = user.GetCursor()
+                user.AttachThreadInput(me, its, False)
+        names = {user.LoadCursorW(None, 32649): "hand", user.LoadCursorW(None, 32512): "arrow", None: "none"}
+        print("pointer:", "shown," if info.flags == 1 else "set but not shown,", names.get(shown, shown), flush=True)
+        return None if shown is None else names.get(shown) == "hand"
 
     def click(x, y):
         user.SetCursorPos(x, y)
