@@ -53,9 +53,9 @@ reproducible = true
 # lean-gtk, for now a commit of its branch local-notation (pull request 53 there), as GitHub packs this commit.
 [[source]]
 name = "lean-gtk"
-version = "80ba5210b368e99f1cd76c64aed1203701b79446"
-file = "lean-gtk-80ba5210b368e99f1cd76c64aed1203701b79446.tar.gz"
-sha256 = "9673b6e7a65903982d15642fbaeddd12ead55ac00e6527e7cac44674110aefa1"
+version = "8a37ebe57d1f225680de7d272f907ca6c69969ce"
+file = "lean-gtk-8a37ebe57d1f225680de7d272f907ca6c69969ce.tar.gz"
+sha256 = "6412980c5268822feb6e5f7c2820900331f3cc8acf3a235e4df05bf132128441"
 platforms = ["linux-x86_64"]
 
 [[source]]

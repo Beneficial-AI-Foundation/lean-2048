@@ -7,7 +7,7 @@ There is no C code of our own here.
 **What is released:** on Linux this window. On macOS and Windows still the one made with Tcl/Tk (`../../NATIVE`); this one can
 be built there and tried, see "macOS and Windows".
 
-lean-gtk is taken at commit `80ba521`, for now on its branch `local-notation` (pull request 53 there): its main branch of
+lean-gtk is taken at commit `8a37ebe`, for now on its branch `local-notation` (pull request 53 there): its main branch of
 26 December 2026 with two notations made `local`, which VeriLib's checker needs. Before a release the pin moves to the commit
 on main after that merge.
 
