@@ -99,8 +99,11 @@ claim covers these additions; they are tested.
 | menu "Lean 2048" on a Mac | About, Hide, Quit (⌘Q) | the same, from lean-gtk |
 | when saving fails | a line under the board | the same line, from the same code; not tried on these systems |
 
-**Seen so far:** `test/window.py` plays in the window on every change and keeps pictures of the screen, on the machines of
-GitHub Actions. **Not seen:** a dense screen, two screens, and a person playing on a real Mac or PC.
+**Seen so far**, only on the machines of GitHub Actions (macOS 15, Windows Server 2025), both with a screen of 1024 x 768 at
+density 1: start, keys, the hand over New Game and a click on it, F1, closing, the icon; on the Mac also About, Hide and New
+Game from the menus, and ⌘Q. The window was therefore always the smaller one. **Not seen:** the window at full size on these
+systems, a dense screen, two screens, and a person playing on a real Mac or PC. On Linux the same test plays on a virtual
+screen of 1400 x 1000, with the window at full size.
 
 ## Notes about lean-gtk
 

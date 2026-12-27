@@ -1,7 +1,8 @@
 /-
 The same program for a window whose density lean-gtk learns only when it is open, as on macOS and Windows, and which
 may have to be smaller than usual to fit on the screen. Pure. The rules, the picture and what each message does are
-those of Window/App, only the text about the app lies over the board: lean-gtk has one window there. The claims in Challenge.lean are about `program` there; what is added here is only tested.
+those of Window/App, only the text about the app lies over the board: lean-gtk has one window for each program there.
+The claims in Challenge.lean are about `program` in Window/App; what is added here is only tested.
 -/
 import Window.App
 

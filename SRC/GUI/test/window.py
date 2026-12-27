@@ -77,15 +77,7 @@ if MAC:
         mouse(x, y, [5, 1, 2])  # move, press, release
 
     def hand():
-        """Whether the system shows a hand. Its picture is compared, because macOS gives no name."""
-        answer = subprocess.run(["osascript", "-l", "JavaScript", "-e", """
-            ObjC.import("AppKit");
-            const now = $.NSCursor.currentSystemCursor, spot = c => c.hotSpot.x + "," + c.hotSpot.y;
-            now.isNil() ? "none" : spot(now) + " " + spot($.NSCursor.pointingHandCursor) + " " + spot($.NSCursor.arrowCursor)"""],
-            capture_output=True, text=True, timeout=60).stdout.strip()
-        print("hot spots of the pointer, a hand and an arrow:", answer, flush=True)
-        spots = answer.split()
-        return None if len(spots) != 3 else spots[0] == spots[1]
+        return None  # A program cannot ask macOS for the pointer of another one: look at the pictures.
 
     def front():
         tell("set frontmost to true")
@@ -132,6 +124,7 @@ elif LINUX:
                     ("xhot", ctypes.c_ushort), ("yhot", ctypes.c_ushort), ("serial", ctypes.c_ulong),
                     ("pixels", ctypes.POINTER(ctypes.c_ulong)), ("atom", ctypes.c_ulong), ("name", ctypes.c_char_p)]
 
+    os.environ["XCURSOR_CORE"] = "1"  # `hand` compares with the server's own font, not with a theme of the desktop
     x11, fixes = ctypes.CDLL("libX11.so.6"), ctypes.CDLL("libXfixes.so.3")
     x11.XOpenDisplay.restype = ctypes.c_void_p
     fixes.XFixesGetCursorImage.argtypes, fixes.XFixesGetCursorImage.restype = [ctypes.c_void_p], ctypes.POINTER(CursorImage)
@@ -222,6 +215,12 @@ else:
         info = CursorInfo(size=ctypes.sizeof(CursorInfo))
         user.GetCursorInfo(ctypes.byref(info))
         return info
+
+    if os.environ.get("GITHUB_ACTIONS") and cursor().flags == 2:
+        # Windows hides the pointer when there is no mouse, but not while the keypad can move it (Mouse Keys). This
+        # is only for this session: nothing is written to the user's settings.
+        keys = (w.DWORD * 7)(28, 0x3, 100, 1000, 0, 0, 0)  # size, on and available, speeds
+        print("Mouse Keys:", user.SystemParametersInfoW(0x37, 28, keys, 0), flush=True)
 
     def hand():
         user.LoadCursorW.restype, user.LoadCursorW.argtypes = w.HANDLE, [w.HANDLE, ctypes.c_void_p]
