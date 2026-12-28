@@ -75,11 +75,12 @@ network only. Until both marks are gone, read "proved" on this page as "checked 
   2048 and in this app and compares every step, including winning, "Keep going" and losing.
 - Saving is tested on the real disk in every build: damaged files and two running copies of the app. The test for a full
   disk (`SRC/TEST/saving.py`) was run by hand on Linux; the builds do not run it.
-- On Linux every build also looks at the pixels of 36 pictures, at six sizes of the window.
-- The Linux window was also tried by hand on virtual screens of several sizes, with key presses, and screenshots were
-  looked at. It was not tried on a real monitor. The Windows app was played in its window on Windows Server, closed and
-  opened again. The window on the Mac is made as in version 0.1.1 and was not tried again; playing and saving are tested
-  there without the window.
+- Every build also looks at the pixels of 36 pictures, at six sizes of the window.
+- The finished app was played in its window by a test program that presses keys, clicks New Game, opens the text about the
+  app, closes the window and opens the game again; screenshots were looked at. This was done on Linux on a virtual screen,
+  on macOS 15, and on Windows Server. The screens on Mac and Windows were small (1024 x 768), so the window was there
+  always a little smaller than normal. It was not tried on a high-density screen, with two screens, on Windows 10 or 11,
+  or by a person on a real monitor.
 
 ## What is trusted
 
@@ -91,7 +92,7 @@ file on the disk; the Lean proof checker, the compiler and the operating system.
 says what its plain-English text says.
 
 Also trusted: the colours outside the strips named above and at other sizes than the normal one, the text about the app, the
-shape of the mouse pointer, lean-gtk's C code and its drivers, the way from its picture to the screen, and the part of the
+shape of the mouse pointer, lean-gtk's C code and its drivers, a few lines of C that start the app on a Mac, the way from its picture to the screen, and the part of the
 system that shows windows. On Mac and Windows also the step that fits the window to the screen (see above).
 
 ## Requirements

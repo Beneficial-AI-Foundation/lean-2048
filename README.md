@@ -84,7 +84,7 @@ for: for example that every pixel it paints is the one the drawing commands for 
 each resting tile has exactly the colour of its number. They are stated for the program as it runs on Linux. On Mac and
 Windows the same code makes the picture and reads the keys, but there one more step fits the window to the screen, finds the
 place of a click in it and shows the text about the app over the board. No claim covers that step.
-Not proved on any system: that the letters look right, the glow, the colours while something moves, lean-gtk's C code and
+Not proved on any system: that the letters look right, the glow, the colours while something moves, lean-gtk's C code, a few lines of C that start the app on a Mac, and
 its connection to the desktop, and what the desktop does with the picture. The list is in
 [SRC/LEAN/Window/README.md](SRC/LEAN/Window/README.md).
 
