@@ -1,7 +1,7 @@
 /-
 The part of the app that touches the world: it reads the clock, the random numbers and the saved
-game, and calls the pure functions of CODE/App.lean. SRC/NATIVE/window.c starts it and shows its
-answers in a window.
+game, and calls the pure functions of CODE/App.lean. The window (Window/World.lean) uses it, and the tests without a
+window.
 -/
 import CODE.App
 
@@ -127,50 +127,17 @@ def openGame : IO State := do
   if savedGame saved != some game then writeSaved game saved
   return game
 
-/-- The running app; empty until the window is ready. -/
-initialize running : IO.Ref (Option App) ← IO.mkRef none
-
-/-- The commands that show the app, the line about the saved game if there is one, and a request to ask again while
-something still moves. -/
-def show_ (a : App) (now : Nat) : IO String := do
-  let line := match ← notice.get with
-    | some text => "\ntext notice 4000 18100 1300 w #a33a2e normal {" ++ text ++ "}"
-    | none => ""
-  return commands (a.screen now) ++ line ++ (if a.moving now then "\nlater" else "")
-
-/-- The window is ready: open the saved game or begin a new one. -/
-@[export lean2048_start]
-def startApp : IO String := do
-  let game ← openGame
-  let now ← IO.monoMsNow
-  let a : App := { game := game, since := now }
-  running.set (some a)
-  show_ a now
-
 /-- The system this program was built for. -/
 def desktop : Desktop :=
   if System.Platform.isWindows then .windows else if System.Platform.isOSX then .mac else .linux
 
-/-- A report of the window: `key <name> <Tk's number for the keys held with it>`, `click <x> <y>` or
-`tick`. -/
+/-- An event in a script: `key <name> <number of the keys held with it, see `held`>`, `click <x> <y>` or `tick`. -/
 def parseInput (report : String) : Option Input :=
   match report.splitOn " " with
   | ["key", name, state] => do return .key name desktop (← state.toNat?)
   | ["click", x, y] => do return .click (← x.toInt?) (← y.toInt?)
   | ["tick"] => some .tick
   | _ => none
-
-/-- Answer one report of the window with the commands that draw the new picture. -/
-@[export lean2048_report]
-def report (text : String) : IO String := do
-  match ← running.get, parseInput text with
-  | some a, some input =>
-    let now ← IO.monoMsNow
-    let b := a.handle input now (← readRolls)
-    running.set (some b)
-    if b.game ≠ a.game then writeSaved b.game
-    show_ b now
-  | _, _ => return ""
 
 /-! ### Without a window
 
@@ -188,7 +155,6 @@ def describe (a : App) : String :=
   ";".intercalate (e.glides.map fun g => s!"{g.value}:{pair g.start}:{pair g.stop}") ++ "|" ++
   ";".intercalate (e.born.map pair)
 
-@[export lean2048_headless]
 def headless : IO Unit := do
   let input ← IO.getStdin
   let output ← IO.getStdout

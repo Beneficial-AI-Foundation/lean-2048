@@ -4,12 +4,9 @@ The window of Lean 2048 drawn by [lean-gtk](https://github.com/Beneficial-AI-Fou
 in Lean. The game, its picture, its keys and buttons and the saved game are the same code on every system (`../CODE`).
 There is no C code of our own here.
 
-**What is released:** on Linux this window. On macOS and Windows still the one made with Tcl/Tk (`../../NATIVE`); this one can
-be built there and tried, see "macOS and Windows".
+This is the window of the released app on Linux, macOS and Windows. Up to version 0.1.1 it was made with Tcl/Tk.
 
-lean-gtk is taken at commit `8a37ebe`, for now on its branch `local-notation` (pull request 53 there): its main branch of
-26 December 2026 with two notations made `local`, which VeriLib's checker needs. Before a release the pin moves to the commit
-on main after that merge.
+lean-gtk is taken at commit `e7e51ab` of its main branch (28 December 2026), which is newer than its tag v1.0.0-rc1.
 
 ```sh
 cd SRC/LEAN
@@ -27,7 +24,7 @@ lake build picture-test && .lake/build/bin/picture-test   # looks at the pixels 
 | `World.lean` | fonts, random numbers, the file with the saved game, the command line |
 | `Main.lean` | the program on Linux and Windows |
 | `Fit.lean` | the same program in a window that may be smaller, for macOS and Windows |
-| `Mac.lean`, `../macos.sh` | the program on macOS with its menu, and its build |
+| `Mac.lean` | the program on macOS with its menu |
 | `Screen.lean` | asks the X server for the size of the screen and of its letters |
 | `Rules.lean` | the words the claims are written with |
 | `Proof` | the proofs |
@@ -64,7 +61,7 @@ blue. The first wording of the tile claim did not notice this last one, so it wa
 - That the colours are right at a zoom other than 1; `test/Picture.lean` only tests that the window is filled there.
 - The window with the text about the app, the hand over a button, `Window/Screen.lean`, `Window/Main.lean`: reading the fonts, the clock, random numbers and the file. Lean's compiler, the X11 server.
 
-## What this window does not have, compared with Tcl/Tk
+## Compared with Tcl/Tk on Linux
 
 - The desktop chooses the place of the window with the text about the app (F1). While it is open, a key or a click in either
   window, or closing one of them, closes only that text, much as the message box of Tcl/Tk had to be answered first.
@@ -76,19 +73,15 @@ window, which is the same cream.
 
 ## macOS and Windows
 
-```sh
-bash SRC/LEAN/macos.sh OUT          # on an Apple silicon Mac: OUT/Lean 2048.app
-cd SRC/LEAN && lake build lean-2048 # on Windows, with the compiler named in lean-gtk's docs/tutorial.md
-```
-
-`.github/workflows/window.yml` builds both, plays in the real windows, and keeps pictures of the screen.
+`../../PACKAGE/build_macos.sh` and `../../PACKAGE/build_windows.ps1` build the released packages. `.github/workflows/window.yml`
+runs both, plays in the real windows of the finished apps, and keeps pictures of the screen.
 
 **What the claims say here.** They are about `program` in `Window/App.lean`. On these systems `fitted` in `Window/Fit.lean`
 runs: it uses the same `update`, shapes and drawing commands, but it can make the window smaller, turns the place of a click
 and of the pointer back, picks the glow for the density of the screen, and shows the text about the app over the board. No
 claim covers these additions; they are tested.
 
-**Compared with the released window** (Tcl/Tk):
+**Compared with version 0.1.1** (Tcl/Tk):
 
 | | Tcl/Tk | lean-gtk |
 |---|---|---|

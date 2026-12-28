@@ -9,7 +9,7 @@ output = "Lean2048-linux-x86_64.tar.gz"
 reproducible = true
 
 # The Lean project. CODE is the game, SPEC the words of the claims, PROOF the claims with their proofs, Window the
-# window on lean-gtk (Linux) with the proofs about it;
+# window on lean-gtk with the proofs about it;
 # SPEC/Challenge.lean states the claims once more for an independent checker.
 [lean]
 src_dir = "SRC/LEAN"
@@ -22,8 +22,8 @@ exe_root = "CODE.Main"
 system_packages = ["gcc", "python3"]
 steps = ["bash SRC/PACKAGE/build_linux.sh /deps /out"]
 
-# macOS: the window is made with Tcl/Tk (SRC/NATIVE), on Apple silicon with the Xcode Command Line Tools; also builds
-# GMP and libuv, because Lean's own copies need a newer macOS.
+# macOS: the same steps on Apple silicon with the Xcode Command Line Tools; also builds GMP and libuv, because Lean's own
+# copies need a newer macOS.
 [platform.macos-arm64]
 platform = "darwin/arm64"
 os = "macOS 15 on Apple silicon"
@@ -31,46 +31,32 @@ minimum_macos = "14.0"
 xcode_clt = "26.3"
 lean_toolchain = "leanprover/lean4:v4.36.0"
 tools = ["/usr/bin/clang", "/usr/bin/make", "/usr/bin/python3", "/usr/bin/codesign", "/usr/bin/install_name_tool", "/usr/bin/strip", "/usr/bin/ditto"]
-sources = ["tcl", "tk", "gmp", "libuv"]
+sources = ["lean-gtk", "gmp", "libuv"]
 output = "Lean2048-macos-arm64.zip"
 reproducible = true
 signing = "ad hoc; whoever releases the app signs it"
 steps = ["bash SRC/PACKAGE/build_macos.sh {deps} {out}"]
 
-# Windows: the window is made with Tcl/Tk (SRC/NATIVE), with the C compiler of MSYS2 (CLANG64) and an embedded Python.
+# Windows: the same steps with the C compiler of MSYS2 (CLANG64) and an embedded Python.
 [platform.windows-x86_64]
 platform = "windows/amd64"
 os = "Windows Server 2022 x86_64 (Windows 10 1903 or later works)"
 lean_toolchain = "leanprover/lean4:v4.36.0"
-toolchain = "MSYS2 base 20261120 + CLANG64 clang/lld 23.1.6, MinGW-w64 14.0.0.r757 (UCRT), make 4.4.1"
+toolchain = "MSYS2 base 20261120 + CLANG64 clang/lld 23.1.6, MinGW-w64 14.0.0.r757 (UCRT)"
 requires = ["powershell 5.1", "tar.exe", "robocopy"]
-work_dir = 'C:\l2048'   # Tcl writes down where it was installed: the same folder gives the same bytes
-sources = ["tcl", "tk"]
+work_dir = 'C:\l2048'   # the same folder for every build, so that no other path can get into the program
+sources = ["lean-gtk"]
 steps = ['powershell -NoProfile -ExecutionPolicy Bypass -File SRC\PACKAGE\build_windows.ps1 -Deps "{deps}" -Out "{out}" -Work C:\l2048']
 output = "Lean2048-windows-x86_64.zip"
 reproducible = true
 
-# lean-gtk, for now a commit of its branch local-notation (pull request 53 there), as GitHub packs this commit.
+# lean-gtk, a commit of its main branch (28 December 2026), as GitHub packs this commit.
 [[source]]
 name = "lean-gtk"
-version = "8a37ebe57d1f225680de7d272f907ca6c69969ce"
-file = "lean-gtk-8a37ebe57d1f225680de7d272f907ca6c69969ce.tar.gz"
-sha256 = "6412980c5268822feb6e5f7c2820900331f3cc8acf3a235e4df05bf132128441"
-platforms = ["linux-x86_64"]
-
-[[source]]
-name = "tcl"
-version = "9.0.4"
-file = "tcl9.0.4-src.tar.gz"
-sha256 = "d0aed49230bc02a65c1e0229e65f34590a4b037ec40d546f32573b467f7551ea"
-platforms = ["macos-arm64", "windows-x86_64"]
-
-[[source]]
-name = "tk"
-version = "9.0.4"
-file = "tk9.0.4-src.tar.gz"
-sha256 = "d7a146d2917eb8b5cc95276dbf0e3d03c7464d2b19c1675357857c989301dbb4"
-platforms = ["macos-arm64", "windows-x86_64"]
+version = "e7e51ab59d2b9b30574e7addd571bcdeb3fcfa55"
+file = "lean-gtk-e7e51ab59d2b9b30574e7addd571bcdeb3fcfa55.tar.gz"
+sha256 = "f8dc99b5307b7bd1c8d833389edc1e5b0aecfeac4dc029bf64732e62b1129eb6"
+platforms = ["linux-x86_64", "macos-arm64", "windows-x86_64"]
 
 [[source]]
 name = "gmp"
@@ -104,15 +90,7 @@ version = "20261120"
 file = "msys2-base-x86_64-20261120.sfx.exe"
 sha256 = "4f6dadfdb2c9be5fc1938e30b635cb72bb4344c35e8b6fd225bc3250fcab5897"
 
-# MSYS2 packages (repo.msys2.org, msys/ and clang64/): make and the CLANG64 C toolchain with
-# its dependencies, exactly the set `pacman -S make mingw-w64-clang-x86_64-clang
-# mingw-w64-clang-x86_64-llvm-tools` installs on msys2-base 20261120.
-[[platform.windows-x86_64.source]]
-name = "msys2-make"
-version = "4.4.1-3"
-file = "make-4.4.1-3-x86_64.pkg.tar.zst"
-sha256 = "af0bdba17f06fe037f0194069adaa31a8fe45f1a11381501896aea1fae37bd5d"
-
+# MSYS2 packages (repo.msys2.org, clang64/): the CLANG64 C compiler with its dependencies, for lean-gtk's window code.
 [[platform.windows-x86_64.source]]
 name = "mingw-w64-clang-x86_64-clang"
 version = "23.1.6-2"

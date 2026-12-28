@@ -75,16 +75,18 @@ played, not only the ones somebody tried. For example:
 **What is not proved:** the proofs are about the rules of the game, what each key and button does, which numbers, texts
 and buttons the picture contains and where they are, and what is written into the saved game. They do not cover the
 colours, what is drawn on top of what, and how new and merged tiles grow. They also do not cover the parts around the
-game: turning the picture into drawing commands and reading what the window reports, the window itself, the keyboard
-and mouse, the clock, the random numbers, reading and writing the file on the disk, the tools that turn the code into an
+game: the window (see below for what is proved about it), the keyboard and mouse, the clock, the random numbers, reading and writing the file on the disk, the tools that turn the code into an
 app, and your operating system. These parts we test and trust, like in any other app.
 
-**On Linux a little more is proved.** There the window is drawn by [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk),
-a toolkit that is itself written in Lean; on Mac and Windows it is made with Tcl/Tk. For the Linux window eight more
-claims are proved, about what lean-gtk paints and what the program asks for: for example that every pixel it paints is the
-one the drawing commands for the current game give, and that a strip in each resting tile has exactly the colour of its number.
-Not proved there either: that the letters look right, the glow, the colours while something moves, lean-gtk's C code and
-its connection to the desktop, and the display server. The list is in [SRC/LEAN/Window/README.md](SRC/LEAN/Window/README.md).
+**The window.** On all three systems it is drawn by [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk), a
+toolkit that is itself written in Lean. Eight more claims are proved about what lean-gtk paints and what the program asks
+for: for example that every pixel it paints is the one the drawing commands for the current game give, and that a strip in
+each resting tile has exactly the colour of its number. They are stated for the program as it runs on Linux. On Mac and
+Windows the same code makes the picture and reads the keys, but there one more step fits the window to the screen, finds the
+place of a click in it and shows the text about the app over the board. No claim covers that step.
+Not proved on any system: that the letters look right, the glow, the colours while something moves, lean-gtk's C code and
+its connection to the desktop, and what the desktop does with the picture. The list is in
+[SRC/LEAN/Window/README.md](SRC/LEAN/Window/README.md).
 
 ## Credits
 
@@ -104,10 +106,9 @@ proofs are about.
 |---|---|
 | `SRC/LEAN/CODE` | the game: rules, picture, keys and buttons |
 | `SRC/LEAN/SPEC/Rules.lean` | the rules of 2048 written down separately, to compare the game with |
-| `SRC/LEAN/SPEC/Challenge` | the 40 claims about the game and the eight about the window on Linux, each with an explanation in plain English |
+| `SRC/LEAN/SPEC/Challenge` | the 40 claims about the game and the eight about the window, each with an explanation in plain English |
 | `SRC/LEAN/PROOF` | the proofs about the game |
-| `SRC/LEAN/Window` | the window on Linux, in Lean on the toolkit lean-gtk, with the proofs about it: see its [README](SRC/LEAN/Window/README.md) |
-| `SRC/NATIVE` | the window on Mac and Windows, in C and Tcl/Tk |
+| `SRC/LEAN/Window` | the window, in Lean on the toolkit lean-gtk, with the proofs about it: see its [README](SRC/LEAN/Window/README.md) |
 | `SRC/TEST` | programs that play many games through the app and check every step |
 | `SRC/PACKAGE` | the scripts that build the app for each system |
 
@@ -118,12 +119,13 @@ cd SRC/LEAN
 lake build
 python3 ../TOOLS/claims.py check          # the list of claims matches the proofs
 python3 ../TOOLS/claims.py axioms lake    # no claim is unproved or assumes more
-lake build Window                         # the window on Linux and its proofs, with all of lean-gtk (takes longer)
+lake build Window                         # the window and its proofs, with lean-gtk (takes longer)
 python3 ../TOOLS/claims.py window lake
 ```
 
-To build the app, download the source archives named in [veriapps-build.toml](veriapps-build.toml) into one folder and
-run the script for your system. It needs no internet, checks every archive and all proofs, plays 20 games through
+To build the app, download the source archives named in [veriapps-build.toml](veriapps-build.toml) into one folder with
+`python3 SRC/PACKAGE/download.py linux-x86_64 <archives>` (or `macos-arm64`, `windows-x86_64`) and run the script for your
+system. It needs no internet, checks every archive and all proofs, plays 20 games through
 the finished program and tests saving:
 
 ```sh

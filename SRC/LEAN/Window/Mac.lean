@@ -1,6 +1,6 @@
 /-
 The program on macOS, with lean-gtk's AppKit driver. Only apps/Lean2048Mac.lean may import this file: the driver's C
-functions are linked into that program alone (macos.sh).
+functions are linked into that program alone (../../PACKAGE/package.py).
 -/
 import Window.World
 import LeanGtk.Driver.Mac

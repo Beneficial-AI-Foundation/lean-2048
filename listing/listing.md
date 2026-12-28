@@ -45,8 +45,9 @@ All claims (the certificate calls them specifications; each is a theorem in Lean
 statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
 (https://github.com/Beneficial-AI-Foundation/lean-2048/tree/main/SRC/LEAN/SPEC/Challenge) and on the certificate.
 
-**The window on Linux.** From this version the Linux app draws its window with lean-gtk
-(https://github.com/Beneficial-AI-Foundation/lean-gtk), a toolkit written in Lean. Eight more claims are proved about it:
+**The window.** From this version the app draws its window with lean-gtk
+(https://github.com/Beneficial-AI-Foundation/lean-gtk), a toolkit written in Lean, on all three systems. Eight more claims
+are proved about it, stated for the program as it runs on Linux:
 
 - Every pixel lean-gtk paints is the one that the drawing commands for the current game give, and nothing is painted
   outside the window. At normal size nothing of an older picture stays.
@@ -58,8 +59,9 @@ statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
   numbers and for saving.
 - Whatever lean-gtk reports and in whatever order, the game only reaches states that a player can get to by the rules.
 
-These eight are on the certificate too, under "Window". They are only about the Linux app: on Mac and Windows the window
-is still made with Tcl/Tk, and nothing is proved about it.
+These eight are on the certificate too, under "Window". On Mac and Windows the same code makes the picture, reads the keys
+and asks to save, but one more step fits the window to the screen, finds the place of a click in it and shows the text about
+the app over the board. No claim covers that step.
 
 Certificate: VeriLib's certificate for this version lists the 48 claims, and Lean has checked all 48. VeriLib still
 marks the certificate "Not yet certified" and "Not yet anchored on Ethereum mainnet": its record is on the Sepolia test
@@ -88,10 +90,9 @@ that the numbers are random); the line about saving that the window shows above 
 file on the disk; the Lean proof checker, the compiler and the operating system. Also trusted: that each statement
 says what its plain-English text says.
 
-On Mac and Windows also: all colours, what is drawn on top of what, turning the picture into drawing commands, reading
-what the window reports, when the app saves, and the window itself (Tcl/Tk). On Linux also: the colours outside the strips
-named above and at other sizes than the normal one, the text about the app and its window, the shape of the mouse
-pointer, lean-gtk's C code and its drivers, the way from its picture to the screen, and the display server.
+Also trusted: the colours outside the strips named above and at other sizes than the normal one, the text about the app, the
+shape of the mouse pointer, lean-gtk's C code and its drivers, the way from its picture to the screen, and the part of the
+system that shows windows. On Mac and Windows also the step that fits the window to the screen (see above).
 
 ## Requirements
 
@@ -123,8 +124,10 @@ cannot read is kept next to it as game.bad (or game-2.bad and so on).
 
 ## What's new in 1.0.0
 
-On Linux the window is now drawn by lean-gtk, a toolkit written in Lean, with eight proved claims of its own. The
-game, its rules and your saved game are the same. On Mac and Windows only the version number changed.
+The window is now drawn by lean-gtk, a toolkit written in Lean, with eight proved claims of its own. The game, its rules and
+your saved game are the same. On Mac and Windows the text about the app (F1) now lies over the board instead of in a window
+of its own. On Windows, --help and --version typed into a terminal no longer print there; sent to a file or another program
+they still do.
 
 ## What's new in 0.1.1
 
