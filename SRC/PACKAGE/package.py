@@ -73,7 +73,7 @@ def build_program(options, number, program):
     if options.sysroot:
         environment["LGTK_CLANG64"] = str(options.sysroot)
     in_project = {"cwd": LEAN, "env": environment}
-    # On macOS lean-gtk's AppKit code has the program's main, so its own script links the program.
+    # On macOS lean-gtk's AppKit code has the program's main, so its own script links the program; see also start_mac.c.
     ours = ["LeanGtk"] if SYSTEM == "macos" else ["lean-2048"]
     run(lake, f"--packages={packages}", "build", **in_project)
     run(lake, f"--packages={packages}", "build", "Window", "picture-test", *ours, **in_project)
@@ -90,9 +90,11 @@ def build_program(options, number, program):
         libraries = [subprocess.run([str(lake), f"--packages={packages}", "query", name + ":static"], check=True,
                                     stdout=subprocess.PIPE, text=True, **in_project).stdout.strip()
                      for name in ("Window", "CODE", "LeanGtk")]
+        start = BUILD / "start_mac.o"
+        run("/usr/bin/clang", "-std=c11", "-O2", "-Wall", "-Wextra", "-c", "Window/start_mac.c", "-o", start, **in_project)
         # In lean-gtk's folder, so that its Lake calls need nothing from the network either.
-        run(options.gtk / "scripts/macos-lean.sh", root, program, *libraries, "-L" + str(options.compat),
-            cwd=options.gtk, env=environment)
+        run(options.gtk / "scripts/macos-lean.sh", root, program, start, *libraries, "-L" + str(options.compat),
+            "-Wl,-e,_lean2048_start", cwd=options.gtk, env=environment)
         run("/usr/bin/strip", "-S", "-x", program)
     else:
         plain = BUILD / "lean-2048.exe"

@@ -2,7 +2,7 @@
 
 The window of Lean 2048 drawn by [lean-gtk](https://github.com/Beneficial-AI-Foundation/lean-gtk), a GUI toolkit written
 in Lean. The game, its picture, its keys and buttons and the saved game are the same code on every system (`../CODE`).
-There is no C code of our own here.
+The only C code of our own is `start_mac.c`, a few lines for the Mac.
 
 This is the window of the released app on Linux, macOS and Windows. Up to version 0.1.1 it was made with Tcl/Tk.
 
@@ -24,7 +24,7 @@ lake build picture-test && .lake/build/bin/picture-test   # looks at the pixels 
 | `World.lean` | fonts, random numbers, the file with the saved game, the command line |
 | `Main.lean` | the program on Linux and Windows |
 | `Fit.lean` | the same program in a window that may be smaller, for macOS and Windows |
-| `Mac.lean` | the program on macOS with its menu |
+| `Mac.lean`, `start_mac.c` | the program on macOS with its menu, and where it starts |
 | `Screen.lean` | asks the X server for the size of the screen and of its letters |
 | `Rules.lean` | the words the claims are written with |
 | `Proof` | the proofs |

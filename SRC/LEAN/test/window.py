@@ -278,7 +278,13 @@ def play():
 
 data = pathlib.Path(tempfile.mkdtemp())
 saved = data / "game.txt"
-process = subprocess.Popen([str(program)], env=dict(os.environ, LEAN2048_DATA=str(data)))
+
+
+def start():
+    return subprocess.Popen([str(program)], env=dict(os.environ, LEAN2048_DATA=str(data)))
+
+
+process = start()
 try:
     until("a window", place)
     until("a saved game", saved.exists)
@@ -376,7 +382,7 @@ try:
         game = saved.read_text()
         choose("Game", "New Game", "7-game-menu")
         until("a new game from the menu", lambda: saved.read_text() != game)
-        choose("Lean 2048", "Hide Lean 2048", "8-app-menu")
+        choose("Lean 2048", "Hide Lean 2048", "7-app-menu-again")
         until("a hidden app", lambda: tell("get visible") == "false")
         tell("set visible to true")
         until("a visible app", lambda: tell("get visible") == "true")
@@ -386,7 +392,17 @@ try:
               flush=True)
     close()
     need(process.wait(timeout=20) == 0, f"exit status {process.returncode}")
-    print("window.py: start, keys, pointer, click, About, closing: OK")
+    game = saved.read_text()
+    process = start()
+    until("a window again", place)
+    time.sleep(2)
+    need(saved.read_text() == game, "opening the game again changed it")
+    front()
+    shot("8-opened-again")
+    play()
+    close()
+    need(process.wait(timeout=20) == 0, f"exit status {process.returncode} the second time")
+    print("window.py: start, keys, pointer, click, About, closing, opening again: OK")
 finally:
     try:
         shot("9-last")
