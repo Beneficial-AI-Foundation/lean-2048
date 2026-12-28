@@ -68,7 +68,7 @@ def App.screen (a : App) (now : Nat) : List Shape := draw a.game (now - a.since)
 /-- The screen is still changing, so the window should ask again soon. -/
 def App.moving (a : App) (now : Nat) : Bool := decide (now - a.since < finished)
 
-/-! ### Commands for the window (see CODE/window.tcl) -/
+/-! ### The picture as text, for the tests without a window -/
 
 def hexDigits (n : Nat) : String :=
   String.ofList [Nat.digitChar (n / 16 % 16), Nat.digitChar (n % 16)]
@@ -82,7 +82,7 @@ def Align.command : Align → String
 
 def numbers (ns : List Int) : String := " ".intercalate (ns.map toString)
 
-/-- The name of a layer; the window shows a hand over the layer `button`. -/
+/-- The name of a layer. -/
 def Layer.command : Layer → String
   | .page => "page" | .score => "score" | .best => "best" | .gain => "gain"
   | .button => "button" | .grid => "grid" | .tile => "tile" | .message => "message"
@@ -98,7 +98,7 @@ def Shape.command : Shape → String
   | .veil layer x y w h radius fill percent =>
     s!"veil {layer.command} {numbers [x, y, w, h, radius]} {fill.command} {percent}"
 
-/-- The commands that draw the shapes. -/
+/-- The shapes as lines of text. -/
 def commands (shapes : List Shape) : String :=
   "\n".intercalate ("clear" :: shapes.map Shape.command)
 

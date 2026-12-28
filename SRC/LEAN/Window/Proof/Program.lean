@@ -110,6 +110,7 @@ theorem update_asks (msg : Msg) (m : Model) :
     | saved notice => simp [update] at hc
   | time now => simp [update] at hc
   | about => simp [update] at hc
+  | closeAbout => simp [update] at hc
   | nothing => simp [update] at hc
 
 /-- Every change of the game is saved at once: when a message changes the game, the program asks to save exactly the new
@@ -126,6 +127,7 @@ theorem every_change_is_saved (msg : Msg) (m : Model) (changed : (update msg m).
   | input i => simp only [update] at changed; split at changed <;> simp at changed
   | time now => simp [update] at changed
   | about => simp [update] at changed
+  | closeAbout => simp [update] at changed
   | nothing => simp [update] at changed
 
 /-! ### Every use of the program -/
@@ -183,6 +185,7 @@ theorem update_run (msg : Msg) (m : Model) : ∃ reports, (update msg m).1.app =
   | input i => exact ⟨[], by simp only [update]; split <;> rfl⟩
   | time now => exact ⟨[], rfl⟩
   | about => exact ⟨[], rfl⟩
+  | closeAbout => exact ⟨[], rfl⟩
   | nothing => exact ⟨[], rfl⟩
 
 theorem after_run (messages : List Msg) (m : Model) : ∃ reports, (m.after messages).app = m.app.run reports := by

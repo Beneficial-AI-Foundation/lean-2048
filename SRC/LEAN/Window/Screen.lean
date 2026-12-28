@@ -48,10 +48,10 @@ private def number (bytes : ByteArray) (at_ count : Nat) : Nat :=
 
 /-- The zoom for the window on the screen of `$DISPLAY`. Nothing if the question fails: lean-gtk then decides, and
 reports what is wrong with the connection. -/
-def askZoom (authority : Option String) : IO (Option Rat) := do
+def askZoom : IO (Option Rat) := do
   try
     let (display, screen) ← checked (Startup.display ((← IO.getEnv "DISPLAY").getD ""))
-    let (name, token) ← credentials display authority
+    let (name, token) ← credentials display none
     let socket ← Posix.connect display
     try
       send socket (← checked (Setup.request .default name token))

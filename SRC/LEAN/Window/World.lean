@@ -1,21 +1,20 @@
 /-
-The part of the new window that touches the world: it reads the fonts, opens and saves the game with the functions of
-CODE/Main.lean, takes random numbers from the operating system, and hands the program to lean-gtk's X11 driver.
+What the window needs from the world on every system: the fonts, the saved game, random numbers and the command line.
 -/
 import CODE.Main
-import Window.App
-import Window.Screen
-import LeanGtk.Driver.Run
+import Window.Fit
+import LeanGtk.Driver.Assets
 
 namespace Lean2048.Window
 
 open LeanGtk
 
-/-- The folder with Clear Sans: `LEAN2048_FONTS`, or `fonts` next to the program, or this repository's. -/
+/-- The folder with Clear Sans: `LEAN2048_FONTS`, or `fonts` next to the program or in its Mac app or its Linux package, or
+this repository's. -/
 def fontFolder : IO System.FilePath := do
   if let some folder ← IO.getEnv "LEAN2048_FONTS" then return folder
   let here := (← IO.appPath).parent.getD "."
-  for folder in [here / "fonts", here / ".." / "share" / "lean-2048" / "fonts",
+  for folder in [here / "fonts", here / ".." / "Resources" / "fonts", here / ".." / "share" / "lean-2048" / "fonts",
       here / ".." / ".." / ".." / ".." / ".." / "assets" / "fonts"] do
     if ← (folder / "ClearSans-Bold.ttf").pathExists then return folder
   return here / "fonts"
@@ -44,26 +43,9 @@ def perform : Fx → IO (Option Reply)
     writeSaved game
     return some (.saved (← notice.get))
 
-/-- lean-gtk stops when neither `$XAUTHORITY` nor `~/.Xauthority` names a file; a display without a password has none.
-An empty name connects without a password, as other programs do. -/
-def authority : IO (Option String) := do
-  if (← IO.getEnv "XAUTHORITY").isSome then return none
-  let file := (System.FilePath.mk ((← IO.getEnv "HOME").getD ".")) / ".Xauthority"
-  return if ← file.pathExists then none else some ""
-
-/-- Open the saved game, or begin a new one, and show the window until it is closed. -/
-def run (stopAfter : Option Nat := none) (statistics : Bool := false) : IO UInt32 := do
-  let authority ← authority
-  let zoom ← askZoom authority
-  let look ← readLook (zoom.getD 1)
-  let first : Model := { app := { game := ← openGame, since := 0 }, now := 0, notice := ← notice.get }
-  let stats ← Driver.run (program look first)
-    { size := windowSize, background := rgba cream, applicationName := "Lean 2048"
-      authority
-      scale := zoom.bind Scale.ofRat?
-      stopAfter := stopAfter.map (· * 1000000000) } perform
-  if statistics then IO.println s!"{repr stats}"
-  return stats.code
+/-- The saved game, or a new one. -/
+def firstModel : IO Model := do
+  return { app := { game := ← openGame, since := 0 }, now := 0, notice := ← notice.get }
 
 def usage : String :=
 s!"Lean 2048 {version}: the number puzzle 2048, with rules that are proved in Lean 4.
@@ -78,9 +60,11 @@ after every move.
   --version   show the version
   --headless  play a script from standard input, without a window (for SRC/TEST)"
 
-def main (args : List String) : IO UInt32 := do
+/-- The command line. `run` shows the window: for some seconds or until it is closed, and with numbers at the end or
+not. -/
+def mainWith (run : Option Nat → Bool → IO UInt32) (args : List String) : IO UInt32 := do
   match args with
-  | [] => run
+  | [] => run none false
   | ["--headless"] => headless; return 0
   | ["--help"] | ["-h"] => IO.println usage; return 0
   | ["--version"] => IO.println s!"Lean 2048 {version}"; return 0

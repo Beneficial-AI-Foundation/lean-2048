@@ -25,7 +25,9 @@ private def lim : Limits := .default
 /-- The number of wrong pixels in one picture. -/
 private def wrong (look : Look) (fonts : LayoutFonts lim) (scale : Scale) (m : Model) (tiles : Bool) : IO Nat := do
   let settings : Snapshot.Context lim := { fonts, scale, constraints := .tight windowSize }
-  let frame ← Driver.checked (Snapshot.buildWith Snapshot.keyed settings (program look m) none ⟨m, []⟩)
+  -- With the text about the app open this is the program with one window, which shows it over the board.
+  let shown := if m.about then fitted look [(scale.factor, Thunk.pure look.glow)] 1 m else program look m
+  let frame ← Driver.checked (Snapshot.buildWith Snapshot.keyed settings shown none ⟨m, []⟩)
   let window := windowAt scale
   -- On two different backgrounds, a little larger than the window. This is the painter the program runs with; lean-gtk
   -- proves that it gives the same pixels as the one in the claims, which is too slow for a test.

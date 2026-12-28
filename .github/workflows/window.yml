@@ -1,0 +1,103 @@
+# The window on lean-gtk on Linux, macOS and Windows: check its claims, build it, play in it on a real screen, and keep pictures of the screen.
+# On macOS and Windows it builds and plays the package itself, with the scripts of the release. The released files do not
+# come from here.
+name: window on Linux, macOS and Windows
+on:
+  pull_request:
+    paths: ["SRC/**", "assets/**", "veriapps-build.toml", ".github/workflows/window.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: window-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean and what the play test needs
+        run: |
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          echo "0e8250aa2be86c7af929ade68db617af9edc8b9ccf6eaf5ece228250d0d032e2  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb openbox xdotool wmctrl x11-utils imagemagick python3-pil libxfixes3
+      - name: Check the 40 claims about the game and the 8 about the window
+        run: |
+          (cd SRC/LEAN && lake build && lake build Window lean-2048 picture-test)
+          python3 SRC/TOOLS/claims.py check
+          cd SRC/LEAN && python3 ../TOOLS/claims.py axioms lake
+          python3 ../TOOLS/claims.py window lake
+      - name: Look at the pixels of the pictures
+        run: SRC/LEAN/.lake/build/bin/picture-test
+      - name: Play
+        run: |
+          export DISPLAY=:7
+          Xvfb :7 -screen 0 1400x1000x24 -nolisten tcp & sleep 2
+          openbox & sleep 2
+          /usr/bin/python3 SRC/LEAN/test/window.py SRC/LEAN/.lake/build/bin/lean-2048 pictures
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: linux
+          path: pictures
+
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v4.4.0/elan-aarch64-apple-darwin.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          echo "27af24edeace839730e8c9119783f12d5f694327d4771605021ca09db1ab0a87  $RUNNER_TEMP/elan.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Build the package
+        run: |
+          python3 SRC/PACKAGE/download.py macos-arm64 "$RUNNER_TEMP/deps"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat SRC/LEAN/lean-toolchain)"
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct) bash SRC/PACKAGE/build_macos.sh "$RUNNER_TEMP/deps" "$PWD/pictures"
+          ditto -x -k pictures/Lean2048-macos-arm64.zip app
+      - name: Compare every picture in the window with what was drawn
+        run: LEAN2048_DATA="$RUNNER_TEMP/measure" "app/Lean 2048.app/Contents/MacOS/Lean2048" --measure 3
+      - name: Play
+        run: python3 SRC/LEAN/test/window.py "app/Lean 2048.app/Contents/MacOS/Lean2048" pictures
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: macos
+          path: pictures
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the package
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python SRC/PACKAGE/download.py windows-x86_64 "$env:RUNNER_TEMP/deps"
+          if ($LASTEXITCODE) { exit 1 }
+          $env:SOURCE_DATE_EPOCH = git log -1 --format=%ct
+          powershell -NoProfile -ExecutionPolicy Bypass -File SRC/PACKAGE/build_windows.ps1 -Deps "$env:RUNNER_TEMP/deps" -Out pictures
+          if ($LASTEXITCODE) { exit 1 }
+          Expand-Archive pictures/Lean2048-windows-x86_64.zip app
+      - name: Play
+        run: python SRC/LEAN/test/window.py app/Lean2048/Lean2048.exe pictures
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: windows
+          path: pictures

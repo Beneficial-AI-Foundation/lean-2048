@@ -41,28 +41,29 @@ A computer has checked a mathematical proof of each of these, for every game and
   text that it replaces (for example from a second window). From the text of a lost game a new game begins and keeps
   the best score. (When the app saves, and reading and writing the file on the disk, are trusted, see below.)
 
-All 40 claims (the certificate calls them specifications; each is a theorem in Lean), in plain English next to the exact
+All claims (the certificate calls them specifications; each is a theorem in Lean), in plain English next to the exact
 statement, are in the source code in `SRC/LEAN/SPEC/Challenge`
 (https://github.com/Beneficial-AI-Foundation/lean-2048/tree/main/SRC/LEAN/SPEC/Challenge) and on the certificate.
 
-**The window on Linux.** From this version the Linux app draws its window with lean-gtk
-(https://github.com/Beneficial-AI-Foundation/lean-gtk), a toolkit written in Lean. Eight more claims are proved about it:
+**The window.** From this version the app draws its window with lean-gtk
+(https://github.com/Beneficial-AI-Foundation/lean-gtk), a toolkit written in Lean, on all three systems. Eight more claims
+are proved about it, stated for the program as it runs on Linux:
 
 - Every pixel lean-gtk paints is the one that the drawing commands for the current game give, and nothing is painted
   outside the window. At normal size nothing of an older picture stays.
 - At normal size, a strip in the upper left part of each resting tile has exactly the colour that belongs to its
-  number, unless a message or the text about the app lies over the board.
+  number, unless a message lies over the board or the text about the app is open.
 - A click on a button does what the button says, and the arrow keys move the tiles, from lean-gtk's report of the
   mouse or the key to the step of the game.
 - Every change of the game asks to be saved at once. Besides its window, the program asks lean-gtk only for random
   numbers and for saving.
 - Whatever lean-gtk reports and in whatever order, the game only reaches states that a player can get to by the rules.
 
-These eight are not on the certificate, which is about the game for all three systems. Lean checks them each time the
-Linux app is built. They are in `SRC/GUI/Challenge.lean` in the source code. On Mac and Windows the window is still made
-with Tcl/Tk, and nothing is proved about it.
+These eight are on the certificate too, under "Window". On Mac and Windows the same code makes the picture, reads the keys
+and asks to save, but one more step fits the window to the screen, finds the place of a click in it and shows the text about
+the app over the board. No claim covers that step.
 
-Certificate: VeriLib's certificate for this version lists the 40 claims, and Lean has checked all 40. VeriLib still
+Certificate: VeriLib's certificate for this version lists the 48 claims, and Lean has checked all 48. VeriLib still
 marks the certificate "Not yet certified" and "Not yet anchored on Ethereum mainnet": its record is on the Sepolia test
 network only. Until both marks are gone, read "proved" on this page as "checked by Lean, certificate not yet complete".
 
@@ -74,11 +75,12 @@ network only. Until both marks are gone, read "proved" on this page as "checked 
   2048 and in this app and compares every step, including winning, "Keep going" and losing.
 - Saving is tested on the real disk in every build: damaged files and two running copies of the app. The test for a full
   disk (`SRC/TEST/saving.py`) was run by hand on Linux; the builds do not run it.
-- On Linux every build also looks at the pixels of 36 pictures, at six sizes of the window.
-- The Linux window was also tried by hand on virtual screens of several sizes, with key presses, and screenshots were
-  looked at. It was not tried on a real monitor. The Windows app was played in its window on Windows Server, closed and
-  opened again. The window on the Mac is made as in version 0.1.1 and was not tried again; playing and saving are tested
-  there without the window.
+- Every build also looks at the pixels of 36 pictures, at six sizes of the window.
+- The finished app was played in its window by a test program that presses keys, clicks New Game, opens the text about the
+  app, closes the window and opens the game again; screenshots were looked at. This was done on Linux on a virtual screen,
+  on macOS 15, and on Windows Server. The screens on Mac and Windows were small (1024 x 768), so the window was there
+  always a little smaller than normal. It was not tried on a high-density screen, with two screens, on Windows 10 or 11,
+  or by a person on a real monitor.
 
 ## What is trusted
 
@@ -89,10 +91,9 @@ that the numbers are random); the line about saving that the window shows above 
 file on the disk; the Lean proof checker, the compiler and the operating system. Also trusted: that each statement
 says what its plain-English text says.
 
-On Mac and Windows also: all colours, what is drawn on top of what, turning the picture into drawing commands, reading
-what the window reports, when the app saves, and the window itself (Tcl/Tk). On Linux also: the colours outside the strips
-named above and at other sizes than the normal one, the text about the app, lean-gtk's C code and its drivers, the way
-from its picture to the screen, and the display server.
+Also trusted: the colours outside the strips named above and at other sizes than the normal one, the text about the app, the
+shape of the mouse pointer, lean-gtk's C code and its drivers, a few lines of C that start the app on a Mac, the way from its picture to the screen, and the part of the
+system that shows windows. On Mac and Windows also the step that fits the window to the screen (see above).
 
 ## Requirements
 
@@ -124,10 +125,10 @@ cannot read is kept next to it as game.bad (or game-2.bad and so on).
 
 ## What's new in 1.0.0
 
-On Linux the window is now drawn by lean-gtk, a toolkit written in Lean, with eight proved claims of its own. The
-game, its rules and your saved game are the same. On Linux the mouse pointer no longer becomes a hand over a button,
-F1 shows the text about the app over the board, and an app that was only unpacked shows no icon in the task bar. On
-Mac and Windows only the version number changed.
+The window is now drawn by lean-gtk, a toolkit written in Lean, with eight proved claims of its own. The game, its rules and
+your saved game are the same. On Mac and Windows the text about the app (F1) now lies over the board instead of in a window
+of its own. On Windows, --help and --version typed into a terminal no longer print there; sent to a file or another program
+they still do.
 
 ## What's new in 0.1.1
 

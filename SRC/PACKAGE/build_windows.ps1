@@ -5,8 +5,7 @@
 .DESCRIPTION
   -Deps holds the files that veriapps-build.toml names for Windows, in this folder or one folder below. Their
   SHA-256 is checked. Everything is unpacked and built in -Work, which is wiped first: MSYS2 with its C compiler,
-  Lean, Python and Tcl/Tk. Nothing is installed on the computer. Tcl writes down where it was installed, so the
-  same -Work gives the same bytes.
+  Lean, Python and lean-gtk. Nothing is installed on the computer.
 
   Adapted from LeanEdit (https://github.com/metegmark), Copyright (c) 2026 metegmark, MIT licence (the terms are
   those in LICENSE).
@@ -17,8 +16,7 @@
 param(
     [Parameter(Mandatory = $true)] [string] $Deps,
     [Parameter(Mandatory = $true)] [string] $Out,
-    [string] $Work = 'C:\l2048',
-    [int] $Jobs = 4
+    [string] $Work = 'C:\l2048'
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -69,16 +67,21 @@ foreach ($name in $Files.Keys) { if ($name -like '*.pkg.tar.zst') { Copy-Item $F
 $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
 $Lean = Join-Path $Work 'lean'
 $Python = Join-Path $Work 'python'
-New-Item -ItemType Directory -Force $Lean, $Python | Out-Null
+$Gtk = Join-Path $Work 'lean-gtk'
+New-Item -ItemType Directory -Force $Lean, $Python, $Gtk | Out-Null
 $LeanZip = Find-Source 'lean-*-windows.zip'
 $PythonZip = Find-Source 'python-*'
 Invoke-Checked 'Lean' { & $Tar -xf $LeanZip -C $Lean --strip-components=1 }
 Invoke-Checked 'Python' { & $Tar -xf $PythonZip -C $Python }
+Copy-Item (Join-Path $Python 'python.exe') (Join-Path $Python 'python3.exe')   # the name that lean-gtk's build calls
+$Commit = [regex]::Match([IO.File]::ReadAllText((Join-Path $Source 'SRC\LEAN\lakefile.toml')), 'rev = "([0-9a-f]{40})"').Groups[1].Value
+$GtkArchive = Find-Source "lean-gtk-$Commit.tar.gz"
+Invoke-Checked 'lean-gtk' { & $Tar -xf $GtkArchive -C $Gtk --strip-components=1 }
 
 $env:MSYSTEM = 'CLANG64'
 $env:CHERE_INVOKING = '1'
 $env:MSYS2_PATH_TYPE = 'strict'
-$env:PATH = "$Msys\clang64\bin;$Msys\usr\bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+$env:PATH = "$Python;$Msys\clang64\bin;$Msys\usr\bin;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
 $Bash = Join-Path $Msys 'usr\bin\bash.exe'
 function Invoke-Msys([string] $Command) {
     Invoke-Checked "MSYS2: $Command" { & $Bash --noprofile --norc -c "set -euo pipefail; $Command" }
@@ -92,15 +95,12 @@ robocopy $Source $Copy /MIR /NFL /NDL /NJH /NJS /NP /XD .git .lake build __pycac
 if ($LASTEXITCODE -ge 8) { throw "Copying failed ($LASTEXITCODE)" }
 $global:LASTEXITCODE = 0
 
-Write-Host '==> Tcl/Tk 9.0.4'
-Invoke-Msys "JOBS=$Jobs bash '$(Unix $Copy)/SRC/PACKAGE/tcltk_windows.sh' '$(Unix (Find-Source 'tcl9*'))' '$(Unix (Find-Source 'tk9*'))' '$(Unix $Work)'"
-
 Write-Host '==> Proofs, program and package'
 $Zip = Join-Path $Out 'Lean2048-windows-x86_64.zip'
 Push-Location $Copy
 try {
     Invoke-Checked 'package.py' {
-        & (Join-Path $Python 'python.exe') -X utf8 SRC\PACKAGE\package.py --toolchain $Lean --tcltk (Join-Path $Work 'tcltk') `
+        & (Join-Path $Python 'python.exe') -X utf8 SRC\PACKAGE\package.py --toolchain $Lean --gtk $Gtk `
             --sysroot (Join-Path $Msys 'clang64') --out $Zip
     }
 } finally { Pop-Location }
