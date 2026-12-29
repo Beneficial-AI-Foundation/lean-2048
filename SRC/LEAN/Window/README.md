@@ -42,7 +42,7 @@ lake build picture-test && .lake/build/bin/picture-test   # looks at the pixels 
   red, green and blue that belong to its number.
 - `click_on_a_button_works`, `arrow_keys_work`: from lean-gtk's report of the mouse or the key to the step of the game,
   while the text about the app (F1) is closed.
-- `every_change_is_saved`: a changed game is saved at once, and exactly that game.
+- `every_change_is_saved`: the program asks at once to save a changed game, and exactly that game.
 - `program_only_asks_for_random_numbers_and_saving`: in every run, the program asks lean-gtk for nothing else.
 - `window_always_plays_by_the_rules`: in every run, whatever is reported in whatever order, the game only reaches states
   that a player can get to, and the windows are made from such a state.
