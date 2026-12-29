@@ -30,9 +30,9 @@ unpack() {  # name, file, sha256
     mkdir -p "$work/$1"; tar -xf "$path" -C "$work/$1" --strip-components=1
 }
 # The commit is the one in SRC/LEAN/lakefile.toml.
-commit=e7e51ab59d2b9b30574e7addd571bcdeb3fcfa55
+commit=64796e2cc86b91fc988ad6f5d3d288f555fd7f3a
 grep -q "$commit" "$root/SRC/LEAN/lakefile.toml" || { echo "SRC/LEAN/lakefile.toml names another lean-gtk" >&2; exit 1; }
-unpack lean-gtk lean-gtk-$commit.tar.gz f8dc99b5307b7bd1c8d833389edc1e5b0aecfeac4dc029bf64732e62b1129eb6
+unpack lean-gtk lean-gtk-$commit.tar.gz c863f992e503c0b96d71ad7dfc7484a86fffd81c60ccbecddf82b1aad5631c8a
 unpack gmp gmp-6.3.0.tar.xz a3c2b80201b89e68616f4ad30bc66aee4927c3ce50e33929ca819d5c43538898
 unpack libuv libuv-v1.53.0-dist.tar.gz 21425fa398be98b51181a1885df31428092d5435c4373a396351e427322e5f1b
 
