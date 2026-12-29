@@ -50,12 +50,12 @@ steps = ['powershell -NoProfile -ExecutionPolicy Bypass -File SRC\PACKAGE\build_
 output = "Lean2048-windows-x86_64.zip"
 reproducible = true
 
-# lean-gtk, a commit of its main branch (28 December 2026), as GitHub packs this commit.
+# lean-gtk, a commit of its main branch (28 December 2026) and one fix for GNOME on Linux, as GitHub packs this commit.
 [[source]]
 name = "lean-gtk"
-version = "e7e51ab59d2b9b30574e7addd571bcdeb3fcfa55"
-file = "lean-gtk-e7e51ab59d2b9b30574e7addd571bcdeb3fcfa55.tar.gz"
-sha256 = "f8dc99b5307b7bd1c8d833389edc1e5b0aecfeac4dc029bf64732e62b1129eb6"
+version = "64796e2cc86b91fc988ad6f5d3d288f555fd7f3a"
+file = "lean-gtk-64796e2cc86b91fc988ad6f5d3d288f555fd7f3a.tar.gz"
+sha256 = "c863f992e503c0b96d71ad7dfc7484a86fffd81c60ccbecddf82b1aad5631c8a"
 platforms = ["linux-x86_64", "macos-arm64", "windows-x86_64"]
 
 [[source]]

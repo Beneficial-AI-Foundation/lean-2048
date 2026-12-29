@@ -6,7 +6,8 @@ The only C code of our own is `start_mac.c`, a few lines for the Mac.
 
 This is the window of the released app on Linux, macOS and Windows. Up to version 0.1.1 it was made with Tcl/Tk.
 
-lean-gtk is taken at commit `e7e51ab` of its main branch (28 December 2026), which is newer than its tag v1.0.0-rc1.
+lean-gtk is taken at commit `64796e2`: `e7e51ab` of its main branch (28 December 2026), which is newer than its tag
+v1.0.0-rc1, and one fix, without which no window opens under GNOME's Wayland session on Linux.
 
 ```sh
 cd SRC/LEAN
